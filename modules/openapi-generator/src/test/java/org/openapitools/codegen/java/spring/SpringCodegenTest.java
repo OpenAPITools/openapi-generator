@@ -4070,6 +4070,34 @@ public class SpringCodegenTest {
                 .bodyContainsLines("super(param2, param3)", "this.param6 = param6");
     }
 
+    @Test
+    public void modelReferencesTakePrecedenceOverBuiltInTypeMappings() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_1/java/model-type-mapping.yaml",
+                SPRING_BOOT, Map.of("interfaceOnly", true, "useBeanValidation", false));
+
+        assertSource(files, "ExampleApi.java").contains("import org.openapitools.model.ByteArray;",
+                "ResponseEntity<ByteArray> getByteArray(");
+        assertSource(files, "ByteArray.java").contains("byte[] data", "OffsetDateTime timestamp",
+                "List<DateTime> dates", "UUID id", "ModelUUID identifier",
+                "import org.openapitools.model.DateTime;", "import java.util.UUID;");
+        assertThat(files).containsKeys("DateTime.java", "ModelUUID.java");
+    }
+
+    @Test
+    public void explicitMappingsStillApplyToModelsNamedLikeBuiltInTypes() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_1/java/model-type-mapping.yaml",
+                SPRING_BOOT, Map.of("interfaceOnly", true, "useBeanValidation", false), config -> config
+                        .addModelNameMapping("ByteArray", "Payload")
+                        .addTypeMapping("DateTime", "ExternalDate")
+                        .addImportMapping("ExternalDate", "example.ExternalDate")
+                        .addSchemaMapping("UUID", "example.Identifier"));
+
+        assertSource(files, "ExampleApi.java").contains("ResponseEntity<Payload> getByteArray(");
+        assertSource(files, "Payload.java").contains("byte[] data", "List<ExternalDate> dates",
+                "import example.ExternalDate;", "example.Identifier identifier");
+        assertThat(files).doesNotContainKeys("DateTime.java", "ModelUUID.java", "UUID.java");
+    }
+
     private Map<String, File> generateFromContract(String url, String library) throws IOException {
         return generateFromContract(url, library, new HashMap<>());
     }
@@ -13183,7 +13211,8 @@ public class SpringCodegenTest {
     public void useRecordsLogsNoModelThatHasNoFile() throws IOException {
         List<String> messages = captureLogMessages(SpringCodegen.class, () -> {
             try {
-                Map<String, File> files = generateRecords("src/test/resources/3_0/spring/records-model-defaults-jdk-names.yaml", Map.of());
+                Map<String, File> files = generateFromContract("src/test/resources/3_0/spring/records-model-defaults-jdk-names.yaml",
+                        SPRING_BOOT, Map.of(USE_RECORDS, "true"), config -> config.addTypeMapping("URI", "URI"));
                 assertThat(files).doesNotContainKey("URI.java");
             } catch (IOException e) {
                 throw new RuntimeException(e);

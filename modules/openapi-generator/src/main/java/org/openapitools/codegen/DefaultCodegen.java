@@ -2776,7 +2776,8 @@ public class DefaultCodegen implements CodegenConfig {
                 return "object";
             }
         } else { // primitive type or model
-            return getAlias(getPrimitiveType(unaliasSchema));
+            // Only references can name aliases. A primitive's mapping key may also be a schema name.
+            return getPrimitiveType(unaliasSchema);
         }
     }
 
@@ -2918,11 +2919,13 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         String oasType = getSchemaType(schema);
-        if (typeMapping.containsKey(oasType)) {
-            return typeMapping.get(oasType);
-        }
+        String mappedType = getTypeMapping(schema, oasType);
+        return mappedType != null ? mappedType : oasType;
+    }
 
-        return oasType;
+    /** Look up a type while retaining the schema that produced the name. */
+    protected String getTypeMapping(Schema<?> schema, String type) {
+        return typeMapping.get(type);
     }
 
     /**

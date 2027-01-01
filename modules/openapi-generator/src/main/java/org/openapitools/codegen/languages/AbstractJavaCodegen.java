@@ -88,6 +88,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractJavaCodegen.class);
     private static final String ARTIFACT_VERSION_DEFAULT_VALUE = "1.0.0";
+    private static final Map<String, String> JAVA8_LOCAL_TIME_TYPES = Map.of(
+            "time-local", "LocalTime", "date-time-local", "LocalDateTime");
     private static final ZoneId UTC = ZoneId.of("UTC");
 
     // set on properties/models whose integer schema is widened to BigInteger (see getWidenedIntegerType)
@@ -258,6 +260,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     protected Map<String, String> typeInfoDefaultImpls = new HashMap<>();
 
     private Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
+    // Built-in mappings describe formats and containers. Only explicit mappings also replace models.
+    protected final Set<String> builtInTypeNames;
 
     public AbstractJavaCodegen() {
         super();
@@ -334,6 +338,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         typeMapping.put("BigInteger", "BigInteger");
         typeMapping.put("null", "Object");
         typeMapping.put("enum", "Enum");
+        builtInTypeNames = new HashSet<>(typeMapping.keySet());
+        builtInTypeNames.addAll(JAVA8_LOCAL_TIME_TYPES.keySet());
 
         importMapping.put("BigDecimal", "java.math.BigDecimal");
         importMapping.put("BigInteger", "java.math.BigInteger");
@@ -349,7 +355,6 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         importMapping.put("List", "java.util.*");
         importMapping.put("Set", "java.util.*");
         importMapping.put("LinkedHashSet", "java.util.LinkedHashSet");
-        importMapping.put("DateTime", "org.joda.time.*");
         importMapping.put("LocalDateTime", "org.joda.time.*");
         importMapping.put("LocalDate", "org.joda.time.*");
         importMapping.put("LocalTime", "org.joda.time.*");
@@ -732,9 +737,8 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
             additionalProperties.put("jsr310", "true");
             typeMapping.put("date", "LocalDate");
             importMapping.put("LocalDate", "java.time.LocalDate");
-            typeMapping.put("time-local","LocalTime");
+            typeMapping.putAll(JAVA8_LOCAL_TIME_TYPES);
             importMapping.put("LocalTime", "java.time.LocalTime");
-            typeMapping.put("date-time-local", "LocalDateTime");
             importMapping.put("LocalDateTime", "java.time.LocalDateTime");
             if ("java8-localdatetime".equals(dateLibrary)) {
                 typeMapping.put("DateTime", "LocalDateTime");
@@ -1323,12 +1327,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         return constructed;
     }
 
-    /**
-     * Whether {@code DefaultGenerator} writes no file for this model: its name is type-mapped to a type that has an
-     * import mapping, as {@code URI} and {@code UUID} are (the property then has the JDK class as its type).
-     */
+    /** Whether DefaultGenerator skips the model file because the mapped type is imported. */
     private boolean hasNoModelFile(CodegenModel cm) {
-        String mappedType = typeMapping.get(cm.schemaName);
+        String mappedType = getModelTypeMapping(cm.schemaName);
         return mappedType != null && importMapping.containsKey(mappedType);
     }
 
@@ -1809,11 +1810,14 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
         // phone_number => PhoneNumber
         final String camelizedName = camelize(nameWithPrefixSuffix);
 
-        // model name cannot use reserved keyword, e.g. return
-        if (isReservedWord(camelizedName)) {
+        // A model named like a mapped Java class (e.g. UUID) must coexist with the imported type.
+        boolean conflictsWithType = (builtInTypeNames.contains(name) || builtInTypeNames.contains(camelizedName))
+                && (languageSpecificPrimitives.contains(camelizedName) || importMapping.containsKey(camelizedName));
+        if (isReservedWord(camelizedName) || conflictsWithType) {
             final String modelName = "Model" + camelizedName;
             schemaKeyToModelNameCache.put(origName, modelName);
-            LOGGER.warn("{} (reserved word) cannot be used as model name. Renamed to {}", camelizedName, modelName);
+            LOGGER.warn("{} ({}) cannot be used as model name. Renamed to {}", camelizedName,
+                    conflictsWithType ? "built-in type" : "reserved word", modelName);
             return modelName;
         }
 
@@ -2765,6 +2769,41 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     }
 
     @Override
+    public void addTypeMappings(Map<String, String> mappings) {
+        super.addTypeMappings(mappings);
+        builtInTypeNames.removeAll(mappings.keySet());
+    }
+
+    @Override
+    public String getModelTypeMapping(String name) {
+        return builtInTypeNames.contains(name) ? null : typeMapping.get(name);
+    }
+
+    @Override
+    protected String getTypeMapping(Schema<?> schema, String type) {
+        // The name can collide both before and after toModelName (e.g. ByteArray and byte_array).
+        if (typeMapping.containsKey(type) && isModelReference(schema)) {
+            return getModelTypeMapping(type);
+        }
+        return typeMapping.get(type);
+    }
+
+    private boolean isModelReference(Schema<?> schema) {
+        if (ModelUtils.isAllOf(schema) && schema.getAllOf().size() == 1) {
+            schema = schema.getAllOf().get(0);
+        }
+        if (schema.get$ref() == null) {
+            return false;
+        }
+        String ref = unaliasSchema(schema).get$ref();
+        if (ref == null || ModelUtils.isRefToSchemaWithProperties(ref)) {
+            return false;
+        }
+        String name = ModelUtils.getSimpleRef(ref);
+        return schemaMapping.containsKey(name) || !typeAliases.containsKey(name);
+    }
+
+    @Override
     public String getSchemaType(Schema p) {
         String widenedIntegerType = getWidenedIntegerType(p);
         if (widenedIntegerType != null) {
@@ -2773,9 +2812,9 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
         String openAPIType = super.getSchemaType(p);
 
-        // don't apply renaming on types from the typeMapping
-        if (typeMapping.containsKey(openAPIType)) {
-            return typeMapping.get(openAPIType);
+        String mapped = getTypeMapping(p, openAPIType);
+        if (mapped != null) {
+            return mapped;
         }
 
         if (null == openAPIType) {

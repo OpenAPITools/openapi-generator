@@ -169,6 +169,16 @@ public interface CodegenConfig {
 
     Map<String, String> typeMapping();
 
+    /** Apply explicit type mappings, which can also replace named models. */
+    default void addTypeMappings(Map<String, String> mappings) {
+        typeMapping().putAll(mappings);
+    }
+
+    /** Return the mapping for a named model, or null if its generated class should be used. */
+    default String getModelTypeMapping(String name) {
+        return typeMapping().get(name);
+    }
+
     Map<String, String> instantiationTypes();
 
     Map<String, String> importMapping();

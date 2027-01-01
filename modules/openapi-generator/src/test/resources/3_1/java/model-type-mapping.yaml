@@ -1,0 +1,45 @@
+openapi: 3.1.0
+info:
+  title: Models named like type mapping keys
+  version: 1.0.0
+paths:
+  /example:
+    get:
+      operationId: getByteArray
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ByteArray'
+components:
+  schemas:
+    ByteArray:
+      type: object
+      properties:
+        data:
+          type: string
+          format: byte
+        timestamp:
+          type: string
+          format: date-time
+        dates:
+          type: array
+          items:
+            $ref: '#/components/schemas/DateTime'
+        id:
+          type: string
+          format: uuid
+        identifier:
+          $ref: '#/components/schemas/UUID'
+    DateTime:
+      type: object
+      properties:
+        value:
+          type: string
+    UUID:
+      type: object
+      properties:
+        value:
+          type: string

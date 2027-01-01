@@ -329,6 +329,15 @@ public class JavaClientCodegenTest {
     }
 
     @Test
+    public void namedModelsAndPrimitiveFormatsCanShareTypeMappingKeys() {
+        Map<String, File> files = generateFromContract("src/test/resources/3_1/java/model-type-mapping.yaml", JavaClientCodegen.NATIVE);
+        JavaFileAssert.assertThat(files.get("DefaultApi.java")).fileContains("public ByteArray getByteArray(");
+        JavaFileAssert.assertThat(files.get("ByteArray.java")).fileContains(
+                "byte[] data", "OffsetDateTime timestamp", "List<DateTime> dates", "UUID id", "ModelUUID identifier");
+        assertThat(files).containsKeys("DateTime.java", "ModelUUID.java");
+    }
+
+    @Test
     public void testSignedIntegerFormatsKeepDefaultFlags() {
         final JavaClientCodegen codegen = new JavaClientCodegen();
 

@@ -193,6 +193,7 @@ public class JavaDubboServerCodegen extends AbstractJavaCodegen {
         typeMapping.put("List", "List");
         typeMapping.put("Set", "Set");
         typeMapping.put("Map", "Map");
+        builtInTypeNames.addAll(typeMapping.keySet());
 
         updateOption(CodegenConstants.INVOKER_PACKAGE, this.getInvokerPackage());
         updateOption(CodegenConstants.ARTIFACT_ID, this.getArtifactId());
@@ -707,10 +708,8 @@ public class JavaDubboServerCodegen extends AbstractJavaCodegen {
     @Override
     public String getSchemaType(Schema p) {
         String openAPIType = super.getSchemaType(p);
-        if (typeMapping.containsKey(openAPIType)) {
-            return typeMapping.get(openAPIType);
-        }
-        return openAPIType;
+        String mapped = getTypeMapping(p, openAPIType);
+        return mapped != null ? mapped : openAPIType;
     }
 
 
