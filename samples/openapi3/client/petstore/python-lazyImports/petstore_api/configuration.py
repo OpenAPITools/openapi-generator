@@ -17,7 +17,7 @@ from logging import FileHandler
 import multiprocessing
 import ssl
 import sys
-from typing import Any, ClassVar, Dict, List, Literal, Optional, TypedDict, Union
+from typing import Any, ClassVar, Dict, List, Literal, Optional, Tuple, TypedDict, Union
 from urllib.parse import urlparse
 from urllib.request import getproxies
 from typing_extensions import NotRequired, Self
@@ -188,6 +188,10 @@ class Configuration:
     :param socket_options: Options to pass down to the underlying urllib3 socket.
     :param datetime_format: Datetime format string for serialization.
     :param date_format: Date format string for serialization.
+    :param request_timeout: Default timeout for requests that do not pass
+        `_request_timeout`. Accepts the same forms as `_request_timeout`: a
+        positive number of seconds or a (connection, read) pair. None sets no
+        default here, so the generated client's built-in behavior applies.
 
     :Example:
 
@@ -302,6 +306,7 @@ conf = petstore_api.Configuration(
         date_format: str="%Y-%m-%d",
         *,
         debug: Optional[bool] = None,
+        request_timeout: Optional[Union[float, Tuple[float, float]]] = None,
     ) -> None:
         """Constructor
         """
@@ -372,6 +377,13 @@ conf = petstore_api.Configuration(
         else:
             self.__debug = False
         """Debug switch
+        """
+
+        self.request_timeout = request_timeout
+        """Default timeout for requests that do not pass `_request_timeout`.
+           Accepts the same forms as `_request_timeout`: a positive number of
+           seconds or a (connection, read) pair. None sets no default here,
+           so the generated client's built-in behavior applies.
         """
 
         self.verify_ssl = verify_ssl

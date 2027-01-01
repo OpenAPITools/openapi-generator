@@ -286,9 +286,14 @@ class ApiClient:
         :param body: Request body.
         :param post_params dict: Request post form parameters,
             for `application/x-www-form-urlencoded`, `multipart/form-data`.
-        :param _request_timeout: timeout setting for this request.
+        :param _request_timeout: Timeout for this request. None uses
+            the configuration's request_timeout.
         :return: RESTResponse
         """
+
+        if _request_timeout is None:
+            # Use getattr so older Configuration objects remain compatible.
+            _request_timeout = getattr(self.configuration, "request_timeout", None)
 
         try:
             # perform request and return response

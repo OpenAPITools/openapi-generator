@@ -12,6 +12,7 @@ $ pytest
 import unittest
 from decimal import Decimal
 from enum import Enum
+from unittest.mock import patch
 
 from dateutil.parser import parse
 
@@ -56,6 +57,42 @@ class ApiClientTests(unittest.TestCase):
         # test basic auth
         self.assertEqual('test_username', client.configuration.username)
         self.assertEqual('test_password', client.configuration.password)
+
+    def test_request_timeout(self):
+        config = petstore_api.Configuration()
+        self.assertIsNone(config.request_timeout)
+        client = petstore_api.ApiClient(config)
+        api = petstore_api.StoreApi(client)
+        with patch.object(client.rest_client, 'request') as request:
+            for timeout in (None, 2.0, (1.0, 3.0)):
+                with self.subTest(timeout=timeout):
+                    config.request_timeout = timeout
+                    api.get_inventory_without_preload_content()
+                    self.assertEqual(request.call_args.kwargs['_request_timeout'], timeout)
+
+            api.get_inventory_without_preload_content(_request_timeout=4.0)
+            self.assertEqual(request.call_args.kwargs['_request_timeout'], 4.0)
+
+            # Generated API methods validate timeouts as strictly positive.
+            client.call_api('GET', HOST, _request_timeout=0)
+            self.assertEqual(request.call_args.kwargs['_request_timeout'], 0)
+
+    def test_request_timeout_missing_from_older_configuration(self):
+        config = petstore_api.Configuration()
+        del config.request_timeout
+        client = petstore_api.ApiClient(config)
+        with patch.object(client.rest_client, 'request') as request:
+            petstore_api.StoreApi(client).get_inventory_without_preload_content()
+            self.assertIsNone(request.call_args.kwargs['_request_timeout'])
+
+    def test_request_timeout_from_default_configuration(self):
+        config = petstore_api.Configuration(request_timeout=(1.0, 3.0))
+        with patch.object(petstore_api.Configuration, '_default', None):
+            petstore_api.Configuration.set_default(config)
+            client = petstore_api.ApiClient()
+            with patch.object(client.rest_client, 'request') as request:
+                petstore_api.StoreApi(client).get_inventory_without_preload_content()
+                self.assertEqual(request.call_args.kwargs['_request_timeout'], (1.0, 3.0))
 
     def test_ignore_operation_servers(self):
         config = petstore_api.Configuration(host=HOST)
