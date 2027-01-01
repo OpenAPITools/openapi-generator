@@ -2112,4 +2112,26 @@ public class PythonClientCodegenTest {
         final Path pyproject = Paths.get(output, "pyproject.toml");
         assertFileContains(pyproject, "{ include = \"openapi_client\", from = \"src\" },", "include = [\"src/openapi_client/py.typed\"]", "\"src/openapi_client\",");
     }
+
+    @Test(description = "enum values that differ only by case or symbols get unique names (#19543)")
+    public void testEnumValuesWithSameName() throws IOException {
+        final String output = generateFiles(new PythonClientCodegen(),
+                "src/test/resources/3_0/python/enum-values-with-same-name.yaml");
+        final Path models = Paths.get(output, "openapi_client", "models");
+
+        assertFileContains(models.resolve("status.py"),
+                "    ACTIVE = 'ACTIVE'\n    ACTIVE2 = 'active'\n    A_MINUS_B = 'a-b'\n    A_B = 'a_b'\n    A_B2 = 'a b'\n");
+        // the suffix must not result in a name that another value already has
+        assertFileContains(models.resolve("taken.py"),
+                "    ON22 = 'on2'\n    ON = 'ON'\n    ON2 = 'on'\n");
+        assertFileContains(models.resolve("size.py"), "    LARGE = 'S'\n    small = 's'\n");
+        assertFileContains(models.resolve("number.py"), "    NUMBER_1 = 1\n    NUMBER_MINUS_1 = -1\n");
+
+        assertFileContains(models.resolve("holder.py"),
+                "status: Optional[Status] = Status.ACTIVE2\n",
+                "taken: Optional[Taken] = Taken.ON2\n",
+                "size: Optional[Size] = Size.small\n",
+                "level: Optional[Level] = Level.HIGH\n",
+                "number: Optional[Number] = Number.NUMBER_MINUS_1\n");
+    }
 }
