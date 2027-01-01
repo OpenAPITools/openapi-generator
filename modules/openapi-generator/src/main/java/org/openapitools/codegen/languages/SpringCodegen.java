@@ -962,8 +962,6 @@ public class SpringCodegen extends AbstractJavaCodegen
         additionalProperties.put("lambdaValidateReturnType", (Mustache.Lambda) (fragment, writer) ->
                 writer.write(applyBeanValidation(fragment.execute(), "@Valid ")));
 
-        // apiController: hide implementation behind undocumented flag to temporarily preserve code
-        additionalProperties.put("_api_controller_impl_", false);
         // HEADS-UP: Do not add more template file after this block
         if (apiFirst) {
             apiTemplateFiles.clear();

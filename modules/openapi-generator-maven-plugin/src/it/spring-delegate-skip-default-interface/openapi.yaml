@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info:
+  title: Spring delegate without default methods
+  version: 1.0.0
+paths:
+  /message/{id}:
+    get:
+      operationId: getMessage
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The requested message
+          content:
+            text/plain:
+              schema:
+                type: string

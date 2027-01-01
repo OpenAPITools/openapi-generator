@@ -3,20 +3,14 @@ package {{package}};
 {{#imports}}import {{import}};
 {{/imports}}
 
-{{#_api_controller_impl_}}
-{{#swagger2AnnotationLibrary}}
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
-import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
-{{/swagger2AnnotationLibrary}}
-{{#swagger1AnnotationLibrary}}
-import io.swagger.annotations.*;
-{{/swagger1AnnotationLibrary}}
-{{/_api_controller_impl_}}
+{{#isDelegate}}
+{{^jdk8-default-interface}}
+{{>apiRequestImports}}
+{{#async}}
+import java.util.concurrent.CompletableFuture;
+{{/async}}
+{{/jdk8-default-interface}}
+{{/isDelegate}}
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -69,6 +63,7 @@ public class {{classname}}Controller implements {{classname}} {
 
     private final {{classname}}Delegate delegate;
 
+{{#jdk8-default-interface}}
     public {{classname}}Controller(@Autowired(required = false) {{classname}}Delegate delegate) {
         this.delegate = Optional.ofNullable(delegate).orElse(new {{classname}}Delegate() {});
     }
@@ -77,6 +72,22 @@ public class {{classname}}Controller implements {{classname}} {
     public {{classname}}Delegate getDelegate() {
         return delegate;
     }
+{{/jdk8-default-interface}}
+{{^jdk8-default-interface}}
+    public {{classname}}Controller({{classname}}Delegate delegate) {
+        this.delegate = delegate;
+    }
+{{#operation}}
+
+    @Override
+    {{#isDeprecated}}
+    @Deprecated
+    {{/isDeprecated}}
+    public {{>delegateMethodSignature}} {
+        {{>delegateCall}}{{! prevent indent}}
+    }
+{{/operation}}
+{{/jdk8-default-interface}}
 {{/isDelegate}}
 {{^isDelegate}}
     {{^reactive}}
@@ -95,58 +106,5 @@ public class {{classname}}Controller implements {{classname}} {
     {{/reactive}}
 {{/isDelegate}}
 
-{{#_api_controller_impl_}}
-{{#operation}}
-    /**
-     * {{httpMethod}} {{{path}}}{{#summary}} : {{.}}{{/summary}}
-    {{#notes}}
-     * {{.}}
-    {{/notes}}
-     *
-    {{#allParams}}
-     * @param {{paramName}} {{description}}{{#required}} (required){{/required}}{{^required}} (optional{{#defaultValue}}, default to {{.}}{{/defaultValue}}){{/required}}
-    {{/allParams}}
-     * @return {{#responses}}{{message}} (status code {{code}}){{^-last}}
-     *         or {{/-last}}{{/responses}}
-    {{#isDeprecated}}
-     * @deprecated
-    {{/isDeprecated}}
-    {{#externalDocs}}
-     * {{description}}
-     * @see <a href="{{url}}">{{summary}} Documentation</a>
-    {{/externalDocs}}
-     * @see {{classname}}#{{operationId}}
-     */
-    {{#isDeprecated}}
-    @Deprecated
-    {{/isDeprecated}}
-    public {{#responseWrapper}}{{.}}<{{/responseWrapper}}{{#useResponseEntity}}ResponseEntity<{{/useResponseEntity}}{{>returnTypes}}{{#useResponseEntity}}>{{/useResponseEntity}}{{#responseWrapper}}>{{/responseWrapper}} {{operationId}}(
-        {{#allParams}}{{>queryParams}}{{>pathParams}}{{>headerParams}}{{>bodyParams}}{{>formParams}}{{>cookieParams}}{{^-last}},
-        {{/-last}}{{/allParams}}{{#vendorExtensions.x-spring-paginated}}{{#hasParams}},
-        {{/hasParams}}{{#springDocDocumentationProvider}}@ParameterObject {{/springDocDocumentationProvider}}final Pageable pageable{{/vendorExtensions.x-spring-paginated}}{{#vendorExtensions.x-spring-provide-args}}{{#-first}}{{#hasParams}},
-        {{/hasParams}}{{^hasParams}}{{#vendorExtensions.x-spring-paginated}},
-        {{/vendorExtensions.x-spring-paginated}}{{/hasParams}}{{/-first}}{{#swagger2AnnotationLibrary}}@Parameter(hidden = true){{/swagger2AnnotationLibrary}} {{{.}}}{{^-last}},
-        {{/-last}}{{/vendorExtensions.x-spring-provide-args}}
-    ) {
-    {{^isDelegate}}
-        {{^async}}
-        {{>methodBody}}{{! prevent indent}}
-        {{/async}}
-        {{#async}}
-        return new Callable<{{#useResponseEntity}}ResponseEntity<{{/useResponseEntity}}{{>returnTypes}}{{#useResponseEntity}}>{{/useResponseEntity}}>() {
-            @Override
-            public {{#useResponseEntity}}ResponseEntity<{{/useResponseEntity}}{{>returnTypes}}{{#useResponseEntity}}>{{/useResponseEntity}} call() {
-                {{>methodBody}}{{! prevent indent}}
-            }
-        };
-        {{/async}}
-    {{/isDelegate}}
-    {{#isDelegate}}
-        {{^isVoid}}return {{/isVoid}}{{#isVoid}}{{#useResponseEntity}}return {{/useResponseEntity}}{{^useResponseEntity}}{{#reactive}}return {{/reactive}}{{/useResponseEntity}}{{/isVoid}}delegate.{{operationId}}({{#allParams}}{{paramName}}{{^-last}}, {{/-last}}{{/allParams}}{{#vendorExtensions.x-spring-paginated}}{{#hasParams}}, {{/hasParams}}pageable{{/vendorExtensions.x-spring-paginated}}{{#vendorExtensions.springProvideArgsNames}}{{#-first}}{{#hasParams}}, {{/hasParams}}{{^hasParams}}{{#vendorExtensions.x-spring-paginated}}, {{/vendorExtensions.x-spring-paginated}}{{/hasParams}}{{/-first}}{{{.}}}{{^-last}}, {{/-last}}{{/vendorExtensions.springProvideArgsNames}});
-    {{/isDelegate}}
-    }
-
-{{/operation}}
-{{/_api_controller_impl_}}
 }
 {{/operations}}

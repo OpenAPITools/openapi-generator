@@ -49,8 +49,6 @@ import org.openapitools.codegen.languages.SpringPageableScanUtils;
 import org.openapitools.codegen.languages.features.BeanValidationFeatures;
 import org.openapitools.codegen.languages.features.CXFServerFeatures;
 import org.openapitools.codegen.languages.features.DocumentationProviderFeatures;
-import org.openapitools.codegen.model.ModelMap;
-import org.openapitools.codegen.model.OperationsMap;
 import org.openapitools.codegen.testutils.ConfigAssert;
 import org.testng.Assert;
 import org.testng.annotations.DataProvider;
@@ -10190,48 +10188,37 @@ public class SpringCodegenTest {
 
     @Test
     public void shouldPassXSpringProvideArgsFromControllerToDelegate() throws IOException {
-        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
-        output.deleteOnExit();
-        String outputPath = output.getAbsolutePath().replace('\\', '/');
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/spring/x-spring-provide-args-api-interface.yaml",
+                SPRING_BOOT, Map.of(DELEGATE_PATTERN, "true", SKIP_DEFAULT_INTERFACE, "true"));
 
-        final OpenAPI openAPI = TestUtils.parseFlattenSpec(
-                "src/test/resources/3_0/spring/x-spring-provide-args-api-interface.yaml");
-        final SpringCodegen codegen = new SpringCodegen() {
-            @Override
-            public void processOpts() {
-                super.processOpts();
-                additionalProperties().put("_api_controller_impl_", true);
-            }
-
-            @Override
-            public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
-                OperationsMap operations = super.postProcessOperationsWithModels(objs, allModels);
-                operations.put("_api_controller_impl_", true);
-                return operations;
-            }
-        };
-        codegen.setOpenAPI(openAPI);
-        codegen.setLibrary(SPRING_BOOT);
-        codegen.setOutputDir(output.getAbsolutePath());
-        codegen.additionalProperties().put(DELEGATE_PATTERN, "true");
-
-        ClientOptInput input = new ClientOptInput();
-        input.openAPI(openAPI);
-        input.config(codegen);
-
-        DefaultGenerator generator = new DefaultGenerator();
-        generator.setGenerateMetadata(false);
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_DOCS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "true");
-
-        generator.opts(input).generate();
-
-        JavaFileAssert.assertThat(Paths.get(outputPath + "/src/main/java/org/openapitools/api/FooApiController.java"))
+        JavaFileAssert.assertThat(files.get("FooApi.java"))
                 .fileContains("@Parameter(hidden = true) @Size(max = 64) String providedArg")
-                .fileContains("return delegate.foo(providedArg);");
-        JavaFileAssert.assertThat(Paths.get(outputPath + "/src/main/java/org/openapitools/api/FooApiDelegate.java"))
-                .fileContains("default ResponseEntity<Void> foo(String providedArg)");
+                .hasNoMethod("getDelegate")
+                .assertMethod("foo", "String").doesNotHaveImplementation();
+        JavaFileAssert.assertThat(files.get("FooApiController.java"))
+                .hasNoMethod("getDelegate")
+                .fileDoesNotContain("new FooApiDelegate()")
+                .assertMethod("foo", "String")
+                .hasAnnotation("Override")
+                .hasReturnType("ResponseEntity<Void>")
+                .bodyContainsLines("return this.delegate.foo(providedArg);");
+        JavaFileAssert.assertThat(files.get("FooApiDelegate.java"))
+                .assertMethod("foo", "String").doesNotHaveImplementation();
+    }
+
+    @Test
+    public void shouldReturnDelegateFutureForNoContentWithoutDefaultMethods() throws IOException {
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/spring/x-spring-no-provide-args-api-interface.yaml",
+                SPRING_BOOT, Map.of(DELEGATE_PATTERN, "true", SKIP_DEFAULT_INTERFACE, "true",
+                        ASYNC, "true", USE_RESPONSE_ENTITY, "false"));
+
+        JavaFileAssert.assertThat(files.get("FooApiController.java"))
+                .fileContains("import java.util.concurrent.CompletableFuture;")
+                .assertMethod("foo")
+                .hasReturnType("CompletableFuture<Void>")
+                .bodyContainsLines("return this.delegate.foo();");
     }
 
     @Test
@@ -10319,10 +10306,10 @@ public class SpringCodegenTest {
     @DataProvider(name = "requestContextReactiveAndDelegateArgs")
     public Object[][] requestContextReactiveAndDelegateArgs() {
         return new Object[][]{
-                {false, false, "return getDelegate().findFoo(pageable, providedArg);"},
-                {false, true, "return getDelegate().findFoo(servletRequest, pageable, providedArg);"},
-                {true, false, "return getDelegate().findFoo(pageable, providedArg);"},
-                {true, true, "return getDelegate().findFoo(exchange, pageable, providedArg);"}
+                {false, false, "pageable, providedArg"},
+                {false, true, "servletRequest, pageable, providedArg"},
+                {true, false, "pageable, providedArg"},
+                {true, true, "exchange, pageable, providedArg"}
         };
     }
 
@@ -10330,7 +10317,7 @@ public class SpringCodegenTest {
     public void shouldSeparatePageableAndXSpringProvideArgsForRequestContextAndReactiveCombinations(
             boolean reactive,
             boolean includeHttpRequestContext,
-            String expectedDelegateCall) throws IOException {
+            String expectedArgs) throws IOException {
         Map<String, File> files = generateFromContract(
                 "src/test/resources/3_0/spring/x-spring-provide-args-pageable.yaml",
                 SPRING_BOOT,
@@ -10339,7 +10326,7 @@ public class SpringCodegenTest {
                         INCLUDE_HTTP_REQUEST_CONTEXT, Boolean.toString(includeHttpRequestContext)));
 
         JavaFileAssert.assertThat(files.get("FooApi.java"))
-                .fileContains(expectedDelegateCall)
+                .fileContains("return getDelegate().findFoo(" + expectedArgs + ");")
                 .fileDoesNotContain("findFoo(,", "servletRequestpageable", "exchangepageable");
         JavaFileAssert.assertThat(files.get("FooApiDelegate.java"))
                 .fileContains(expectedApiDelegateMethodSignature(reactive, includeHttpRequestContext))
@@ -10359,8 +10346,7 @@ public class SpringCodegenTest {
     public void shouldSeparatePageableAndXSpringProvideArgsForApiInterfaceDelegateMethodCombinations(
             boolean reactive,
             boolean includeHttpRequestContext,
-            String expectedDelegateCall) throws IOException {
-        String expectedOverrideCall = expectedDelegateCall.replace("getDelegate().findFoo", "findFoo");
+            String expectedArgs) throws IOException {
         Map<String, File> files = generateFromContract(
                 "src/test/resources/3_0/spring/x-spring-provide-args-pageable.yaml",
                 SPRING_BOOT,
@@ -10371,54 +10357,28 @@ public class SpringCodegenTest {
                         INCLUDE_HTTP_REQUEST_CONTEXT, Boolean.toString(includeHttpRequestContext)));
 
         JavaFileAssert.assertThat(files.get("FooApi.java"))
-                .fileContains(expectedOverrideCall)
+                .fileContains("return findFoo(" + expectedArgs + ");")
                 .fileDoesNotContain("findFoo(,", "servletRequestpageable", "exchangepageable");
     }
 
-    @Test
-    public void shouldSeparatePageableAndXSpringProvideArgsInReactiveControllerImplementation() throws IOException {
-        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
-        output.deleteOnExit();
-        String outputPath = output.getAbsolutePath().replace('\\', '/');
+    @Test(dataProvider = "requestContextReactiveAndDelegateArgs")
+    public void shouldSeparatePageableAndXSpringProvideArgsInControllerImplementation(
+            boolean reactive,
+            boolean includeHttpRequestContext,
+            String expectedArgs) throws IOException {
+        Map<String, File> files = generateFromContract(
+                "src/test/resources/3_0/spring/x-spring-provide-args-pageable.yaml",
+                SPRING_BOOT, Map.of(DELEGATE_PATTERN, "true", SKIP_DEFAULT_INTERFACE, "true",
+                        USE_RESPONSE_ENTITY, "false", REACTIVE, reactive,
+                        INCLUDE_HTTP_REQUEST_CONTEXT, includeHttpRequestContext));
 
-        final OpenAPI openAPI = TestUtils.parseFlattenSpec(
-                "src/test/resources/3_0/spring/x-spring-provide-args-pageable.yaml");
-        final SpringCodegen codegen = new SpringCodegen() {
-            @Override
-            public void processOpts() {
-                super.processOpts();
-                additionalProperties().put("_api_controller_impl_", true);
-            }
-
-            @Override
-            public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
-                OperationsMap operations = super.postProcessOperationsWithModels(objs, allModels);
-                operations.put("_api_controller_impl_", true);
-                return operations;
-            }
-        };
-        codegen.setOpenAPI(openAPI);
-        codegen.setLibrary(SPRING_BOOT);
-        codegen.setOutputDir(output.getAbsolutePath());
-        codegen.additionalProperties().put(DELEGATE_PATTERN, "true");
-        codegen.additionalProperties().put(REACTIVE, "true");
-        codegen.additionalProperties().put(USE_RESPONSE_ENTITY, "false");
-
-        ClientOptInput input = new ClientOptInput();
-        input.openAPI(openAPI);
-        input.config(codegen);
-
-        DefaultGenerator generator = new DefaultGenerator();
-        generator.setGenerateMetadata(false);
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_TESTS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.MODEL_DOCS, "false");
-        generator.setGeneratorPropertyDefault(CodegenConstants.APIS, "true");
-
-        generator.opts(input).generate();
-
-        JavaFileAssert.assertThat(Paths.get(outputPath + "/src/main/java/org/openapitools/api/FooApiController.java"))
-                .fileContains("return delegate.findFoo(pageable, providedArg);")
-                .fileDoesNotContain("findFoo(,", "delegate.findFoo(,");
+        String call = "this.delegate.findFoo(" + expectedArgs + ");";
+        var method = JavaFileAssert.assertThat(files.get("FooApiController.java")).assertMethod("findFoo");
+        if (reactive) {
+            method.hasReturnType("Mono<Void>").bodyContainsLines("return " + call);
+        } else {
+            method.hasReturnType("void").bodyContainsLines(call).bodyNotContainsLines("return ");
+        }
     }
 
     @Test
