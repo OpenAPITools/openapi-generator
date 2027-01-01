@@ -54,9 +54,7 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
     @JsonbProperty("{{baseName}}") {{{datatypeWithEnum}}} {{name}}{{^-last}}, {{/-last}}
   {{/readOnlyVars}}
   ) {
-  {{#readOnlyVars}}
-    this.{{name}} = {{name}};
-  {{/readOnlyVars}}
+{{>java/readonly_constructor_body}}
   }
   {{/jsonb}}{{/vendorExtensions.x-has-readonly-properties}}
   {{#vars}}

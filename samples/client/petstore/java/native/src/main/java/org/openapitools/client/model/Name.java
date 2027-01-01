@@ -66,7 +66,7 @@ public class Name {
     @JsonProperty(JSON_PROPERTY_SNAKE_CASE) Integer snakeCase, 
     @JsonProperty(JSON_PROPERTY_123NUMBER) Integer _123number
   ) {
-  this();
+    this();
     this.snakeCase = snakeCase;
     this._123number = _123number;
   }

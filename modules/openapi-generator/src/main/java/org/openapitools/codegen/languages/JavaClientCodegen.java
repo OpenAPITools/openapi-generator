@@ -1558,21 +1558,6 @@ public class JavaClientCodegen extends AbstractJavaCodegen
         return codegenModel;
     }
 
-    /**
-     * Whether {@code model.mustache} renders this model through {@code pojo.mustache} rather than through
-     * {@code modelEnum.mustache}, {@code oneof_interface.mustache}, {@code oneof_model.mustache} or
-     * {@code anyof_model.mustache}. Mirrors the dispatch expression in model.mustache.
-     *
-     * @param model the model about to be rendered
-     * @return true when pojo.mustache is the partial that will render it
-     */
-    private static boolean rendersAsPojo(CodegenModel model) {
-        return !model.isEnum
-                && !Boolean.TRUE.equals(model.vendorExtensions.get("x-is-one-of-interface"))
-                && (model.oneOf == null || model.oneOf.isEmpty())
-                && (model.anyOf == null || model.anyOf.isEmpty());
-    }
-
     // Match the resolved Java type. A string schema mapped to UUID or a date must
     // still be passed directly to Jackson, without the String token check.
     private static String jacksonScalarTokenCheck(String type) {

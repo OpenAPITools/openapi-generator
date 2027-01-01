@@ -1,0 +1,34 @@
+openapi: 3.0.1
+info:
+  title: Read-only properties across multiple levels of inheritance
+  version: "1"
+paths: {}
+components:
+  schemas:
+    Event:
+      type: object
+      required: [kind]
+      discriminator:
+        propertyName: kind
+      properties:
+        kind: { type: string, readOnly: true }
+        target: { type: string, readOnly: true }
+        timestamp: { type: integer, format: int64, nullable: true, readOnly: true }
+        actor: { type: string }
+    Change:
+      discriminator:
+        propertyName: category
+      allOf:
+        - $ref: '#/components/schemas/Event'
+        - type: object
+          required: [category]
+          properties:
+            category: { type: string }
+            sequence: { type: integer, readOnly: true }
+    FieldChange:
+      allOf:
+        - $ref: '#/components/schemas/Change'
+        - type: object
+          properties:
+            target: { type: string }
+            detail: { type: string, nullable: true, readOnly: true }

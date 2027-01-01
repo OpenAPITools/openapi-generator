@@ -1,0 +1,31 @@
+openapi: 3.0.1
+info:
+  title: Inherited read-only property
+  version: "1"
+paths:
+  /activity:
+    get:
+      operationId: getActivity
+      responses:
+        "200":
+          description: A custom field activity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomFieldActivityItem'
+components:
+  schemas:
+    ActivityItem:
+      type: object
+      required: [kind]
+      discriminator:
+        propertyName: kind
+      properties:
+        kind: { type: string }
+        targetMember: { type: string, readOnly: true }
+    CustomFieldActivityItem:
+      allOf:
+        - $ref: '#/components/schemas/ActivityItem'
+        - type: object
+          properties:
+            name: { type: string }

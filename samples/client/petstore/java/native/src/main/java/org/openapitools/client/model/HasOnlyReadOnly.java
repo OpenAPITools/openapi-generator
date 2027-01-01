@@ -56,7 +56,7 @@ public class HasOnlyReadOnly {
     @JsonProperty(JSON_PROPERTY_BAR) String bar, 
     @JsonProperty(JSON_PROPERTY_FOO) String foo
   ) {
-  this();
+    this();
     this.bar = bar;
     this.foo = foo;
   }
