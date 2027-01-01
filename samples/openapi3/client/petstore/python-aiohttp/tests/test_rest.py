@@ -1,5 +1,6 @@
 import asyncio
 import os
+import socket
 import ssl
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
@@ -134,6 +135,41 @@ class TestRequestTimeout(unittest.IsolatedAsyncioTestCase):
                 api = petstore_api.StoreApi(api_client)
                 with self.assertRaises(aiohttp.SocketTimeoutError):
                     await api.get_inventory(_request_timeout=(60.0, 0.1))
+
+
+class TestSocketOptions(unittest.IsolatedAsyncioTestCase):
+    async def get_keepalive(self, socket_options):
+        finish = asyncio.Event()
+
+        async def handler(request: web.Request) -> web.StreamResponse:
+            # keep the response open so that the client holds its connection
+            response = web.StreamResponse()
+            await response.prepare(request)
+            await finish.wait()
+            return response
+
+        app = web.Application()
+        app.router.add_get("/", handler)
+        async with test_utils.TestServer(app) as server:
+            config = petstore_api.Configuration(socket_options=socket_options)
+            client = petstore_api.rest.RESTClientObject(config)
+            try:
+                response = await client.request("GET", str(server.make_url("/")))
+                transport = response.response.connection.transport
+                sock = transport.get_extra_info("socket")
+                keepalive = sock.getsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE)
+                finish.set()
+                await response.read()
+                return keepalive
+            finally:
+                finish.set()
+                await client.close()
+
+    async def test_socket_options_are_applied(self):
+        keepalive = (socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+
+        self.assertEqual(0, await self.get_keepalive(None))
+        self.assertNotEqual(0, await self.get_keepalive([keepalive]))
 
 
 class TestRESTResponse(unittest.IsolatedAsyncioTestCase):

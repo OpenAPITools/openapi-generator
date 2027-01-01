@@ -14,6 +14,7 @@
 
 import json
 import re
+import socket
 import ssl
 from typing import TYPE_CHECKING, Any, Dict, Optional, Union
 
@@ -28,6 +29,25 @@ if TYPE_CHECKING:
 RESTResponseType = aiohttp.ClientResponse
 
 ALLOW_RETRY_METHODS = frozenset({'DELETE', 'GET', 'HEAD', 'OPTIONS', 'PUT', 'TRACE'})
+
+def _create_socket_factory(socket_options):
+    """Return a factory for sockets that have the given options set.
+
+    aiohttp has no setting for socket options, unlike urllib3.
+    """
+    def socket_factory(addr_info) -> socket.socket:
+        family, type_, proto = addr_info[:3]
+        sock = socket.socket(family=family, type=type_, proto=proto)
+        try:
+            for option in socket_options:
+                sock.setsockopt(*option)
+        except BaseException:
+            sock.close()
+            raise
+        return sock
+
+    return socket_factory
+
 
 class RESTResponse:
 
@@ -127,6 +147,10 @@ class RESTClientObject:
         limit_per_host = getattr(self.configuration, "tcp_connector_limit_per_host", None)
         if limit_per_host is not None:
             kwargs["limit_per_host"] = limit_per_host
+        if self.configuration.socket_options is not None:
+            kwargs["socket_factory"] = _create_socket_factory(
+                self.configuration.socket_options
+            )
         return aiohttp.TCPConnector(**kwargs)
 
     def _create_pool_manager(self) -> aiohttp.ClientSession:
