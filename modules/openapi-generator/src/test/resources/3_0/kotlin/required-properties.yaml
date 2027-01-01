@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Required properties
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    Order:
+      type: object
+      required: [id, note, secret, status]
+      properties:
+        id:
+          type: integer
+        note:
+          type: string
+          nullable: true
+        secret:
+          type: string
+          writeOnly: true
+        status:
+          type: string
+          default: open
+        comment:
+          type: string

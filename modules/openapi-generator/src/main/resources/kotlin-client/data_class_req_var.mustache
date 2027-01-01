@@ -13,6 +13,13 @@
     {{#isNullable}}
     @com.google.gson.annotations.JsonAdapter({{packageName}}.infrastructure.SerializeNullAdapterFactory::class, nullSafe = false)
     {{/isNullable}}
+    {{^isNullable}}
+    {{^isWriteOnly}}
+    {{^defaultValue}}
+    @field:{{packageName}}.infrastructure.RequiredProperty
+    {{/defaultValue}}
+    {{/isWriteOnly}}
+    {{/isNullable}}
     {{/gson}}
     {{#jackson}}
     @param:JsonProperty({{#jvm-microprofile}}value = {{/jvm-microprofile}}"{{{vendorExtensions.x-base-name-literal}}}"{{#jvm-microprofile}}, required = true{{/jvm-microprofile}})

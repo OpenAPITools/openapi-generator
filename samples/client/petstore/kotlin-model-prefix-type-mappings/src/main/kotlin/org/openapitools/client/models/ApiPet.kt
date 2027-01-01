@@ -52,9 +52,11 @@ import com.google.gson.annotations.SerializedName
 data class ApiPet (
 
     @SerializedName("name")
+    @field:org.openapitools.client.infrastructure.RequiredProperty
     val name: kotlin.String,
 
     @SerializedName("photoUrls")
+    @field:org.openapitools.client.infrastructure.RequiredProperty
     val photoUrls: kotlin.collections.List<kotlin.String>,
 
     @SerializedName("id")

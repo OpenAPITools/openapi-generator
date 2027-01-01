@@ -122,6 +122,7 @@ import java.util.concurrent.atomic.AtomicLong
 {{#gson}}
     @JvmStatic
     val gsonBuilder: GsonBuilder = GsonBuilder()
+        .registerTypeAdapterFactory(RequiredPropertiesAdapterFactory())
         .registerTypeAdapter(OffsetDateTime::class.java, OffsetDateTimeAdapter())
         {{#kotlinx-datetime}}
         .registerTypeAdapter(Instant::class.java, InstantAdapter())

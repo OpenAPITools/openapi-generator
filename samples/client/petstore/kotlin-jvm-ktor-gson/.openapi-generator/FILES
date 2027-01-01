@@ -21,6 +21,7 @@ src/main/kotlin/org/openapitools/client/infrastructure/HttpResponse.kt
 src/main/kotlin/org/openapitools/client/infrastructure/NumericEnumAdapterFactory.kt
 src/main/kotlin/org/openapitools/client/infrastructure/RequestConfig.kt
 src/main/kotlin/org/openapitools/client/infrastructure/RequestMethod.kt
+src/main/kotlin/org/openapitools/client/infrastructure/RequiredPropertiesAdapterFactory.kt
 src/main/kotlin/org/openapitools/client/infrastructure/SerializeNull.kt
 src/main/kotlin/org/openapitools/client/models/Category.kt
 src/main/kotlin/org/openapitools/client/models/Pet.kt
