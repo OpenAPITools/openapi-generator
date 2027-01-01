@@ -65,19 +65,25 @@ class MapOfArrayOfModel(BaseModel):
         excluded_fields: Set[str] = set([
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of each value in shop_id_to_org_online_lip_map (dict of array)
         _field_dict_of_array = {}
         if self.shop_id_to_org_online_lip_map:
+            _nested.add("shop_id_to_org_online_lip_map")
             for _key_shop_id_to_org_online_lip_map in self.shop_id_to_org_online_lip_map:
                 _field_dict_of_array[_key_shop_id_to_org_online_lip_map] = [
                     _item.to_dict() if _item is not None else None for _item in self.shop_id_to_org_online_lip_map[_key_shop_id_to_org_online_lip_map]
                 ] if self.shop_id_to_org_online_lip_map[_key_shop_id_to_org_online_lip_map] is not None else None
-            _dict['shopIdToOrgOnlineLipMap'] = _field_dict_of_array
+            _overrides['shopIdToOrgOnlineLipMap'] = _field_dict_of_array
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         return _dict
 
     @classmethod

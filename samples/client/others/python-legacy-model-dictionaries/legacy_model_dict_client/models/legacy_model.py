@@ -256,58 +256,70 @@ class LegacyModel(BaseModel):
             "read_only_value",
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of nested
         if self.nested:
-            _dict['nested'] = _to_openapi_value(self.nested)
+            _nested.add("nested")
+            _overrides['nested'] = _to_openapi_value(self.nested)
         # override the default output from pydantic by calling `to_dict()` of each item in nested_list (list)
         _items = []
         if self.nested_list:
+            _nested.add("nested_list")
             for _item_nested_list in self.nested_list:
                 _items.append(_to_openapi_value(_item_nested_list) if _item_nested_list is not None else None)
-            _dict['nestedList'] = _items
+            _overrides['nestedList'] = _items
         # override the default output from pydantic by calling `to_dict()` of each value in nested_map (dict)
         _field_dict = {}
         if self.nested_map:
+            _nested.add("nested_map")
             for _key_nested_map in self.nested_map:
                 _field_dict[_key_nested_map] = _to_openapi_value(self.nested_map[_key_nested_map]) if self.nested_map[_key_nested_map] is not None else None
-            _dict['nestedMap'] = _field_dict
+            _overrides['nestedMap'] = _field_dict
         # override the default output from pydantic by calling `to_dict()` of each item in nested_lists (list of list)
         _items = []
         if self.nested_lists:
+            _nested.add("nested_lists")
             for _item_nested_lists in self.nested_lists:
                 _items.append(
                      [_to_openapi_value(_inner_item) if _inner_item is not None else None for _inner_item in _item_nested_lists] if _item_nested_lists is not None else None
                 )
-            _dict['nestedLists'] = _items
+            _overrides['nestedLists'] = _items
         # override the default output from pydantic by calling `to_dict()` of each item in nested_maps (list of dict)
         _items = []
         if self.nested_maps:
+            _nested.add("nested_maps")
             for _item_nested_maps in self.nested_maps:
                 _items.append(
                      {_inner_key: _to_openapi_value(_inner_value) if _inner_value is not None else None for _inner_key, _inner_value in _item_nested_maps.items()} if _item_nested_maps is not None else None
                 )
-            _dict['nestedMaps'] = _items
+            _overrides['nestedMaps'] = _items
         # override the default output from pydantic by calling `to_dict()` of each value in map_of_lists (dict of array)
         _field_dict_of_array = {}
         if self.map_of_lists:
+            _nested.add("map_of_lists")
             for _key_map_of_lists in self.map_of_lists:
                 _field_dict_of_array[_key_map_of_lists] = [
                     _to_openapi_value(_item) if _item is not None else None for _item in self.map_of_lists[_key_map_of_lists]
                 ] if self.map_of_lists[_key_map_of_lists] is not None else None
-            _dict['mapOfLists'] = _field_dict_of_array
+            _overrides['mapOfLists'] = _field_dict_of_array
         # override the default output from pydantic by calling `to_dict()` of each value in map_of_maps (dict of dict)
         _field_dict_of_dict = {}
         if self.map_of_maps:
+            _nested.add("map_of_maps")
             for _key_map_of_maps, _value_map_of_maps in self.map_of_maps.items():
                 _field_dict_of_dict[_key_map_of_maps] = {
                     _key: _to_openapi_value(_value) if _value is not None else None for _key, _value in _value_map_of_maps.items()
                 } if _value_map_of_maps is not None else None
-            _dict['mapOfMaps'] = _field_dict_of_dict
+            _overrides['mapOfMaps'] = _field_dict_of_dict
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         # set to None if nullable_value (nullable) is None
         # and model_fields_set contains the field
         if self.nullable_value is None and "nullable_value" in self.model_fields_set:

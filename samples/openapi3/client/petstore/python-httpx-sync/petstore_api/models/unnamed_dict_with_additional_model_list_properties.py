@@ -65,19 +65,25 @@ class UnnamedDictWithAdditionalModelListProperties(BaseModel):
         excluded_fields: Set[str] = set([
         ])
 
-        _dict = self.model_dump(
-            by_alias=True,
-            exclude=excluded_fields,
-            exclude_none=True,
-        )
+        _nested: Set[str] = set()
+        _overrides: Dict[str, Any] = {}
         # override the default output from pydantic by calling `to_dict()` of each value in dict_property (dict of array)
         _field_dict_of_array = {}
         if self.dict_property:
+            _nested.add("dict_property")
             for _key_dict_property in self.dict_property:
                 _field_dict_of_array[_key_dict_property] = [
                     _item.to_dict() if _item is not None else None for _item in self.dict_property[_key_dict_property]
                 ] if self.dict_property[_key_dict_property] is not None else None
-            _dict['dictProperty'] = _field_dict_of_array
+            _overrides['dictProperty'] = _field_dict_of_array
+        _dict = self.model_dump(
+            by_alias=True,
+            exclude=excluded_fields | _nested,
+            exclude_none=True,
+        )
+        if _overrides:
+            _dict.update(_overrides)
+            _dict = {_k: _dict[_k] for _k in self.__properties if _k in _dict}
         return _dict
 
     @classmethod
