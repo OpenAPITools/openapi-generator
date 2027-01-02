@@ -19,6 +19,8 @@ package org.openapitools.codegen.php;
 import org.testng.Assert;
 
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -44,6 +46,16 @@ public final class PhpTestSupport {
                 .min()
                 .orElse(content.length());
         return content.substring(start, end);
+    }
+
+    /**
+     * Returns the names of all methods declared in the given PHP source, in lowercase because PHP method names
+     * are case-insensitive.
+     */
+    static List<String> extractMethodNames(String content) {
+        return Pattern.compile("(?m)^    (?:public|protected|private) (?:static )?function (\\w+)\\(").matcher(content).results()
+                .map(match -> match.group(1).toLowerCase(Locale.ROOT))
+                .collect(Collectors.toList());
     }
 
     /**

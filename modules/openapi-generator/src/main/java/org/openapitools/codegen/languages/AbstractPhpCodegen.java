@@ -76,6 +76,12 @@ public abstract class AbstractPhpCodegen extends DefaultCodegen implements Codeg
     protected String abstractNamePrefix = "Abstract", abstractNameSuffix = "";
     protected String traitNamePrefix = "", traitNameSuffix = "Trait";
 
+    /**
+     * Operations that can't be used as method names because the generated API class would declare a method twice.
+     * The names are in lowercase because PHP method names are case-insensitive.
+     */
+    protected final Set<String> reservedOperationMethodNames = new HashSet<>();
+
     private Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
 
     public AbstractPhpCodegen() {
@@ -697,7 +703,16 @@ public abstract class AbstractPhpCodegen extends DefaultCodegen implements Codeg
             operationId = "call_" + operationId;
         }
 
-        return camelize(sanitizeName(operationId), LOWERCASE_FIRST_LETTER);
+        String methodName = camelize(sanitizeName(operationId), LOWERCASE_FIRST_LETTER);
+
+        // method name cannot be one that the API class already uses, e.g. getConfig
+        if (reservedOperationMethodNames.contains(methodName.toLowerCase(Locale.ROOT))) {
+            String newMethodName = camelize(sanitizeName("call_" + operationId), LOWERCASE_FIRST_LETTER);
+            LOGGER.warn("{} (used by the API class) cannot be used as method name. Renamed to {}", operationId, newMethodName);
+            return newMethodName;
+        }
+
+        return methodName;
     }
 
     /**

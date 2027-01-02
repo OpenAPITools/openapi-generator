@@ -28,6 +28,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
@@ -79,6 +80,10 @@ public class PhpClientCodegen extends AbstractPhpCodegen {
         setOutputDir("generated-code" + File.separator + "php");
         modelTestTemplateFiles.put("model_test.mustache", ".php");
         embeddedTemplateDir = templateDir = "php";
+
+        // methods of the API classes
+        reservedOperationMethodNames.addAll(Arrays.asList(
+                "sethostindex", "gethostindex", "getconfig", "handleresponsewithdatatype", "responsewithinrangecode"));
 
         // default HIDE_GENERATION_TIMESTAMP to true
         hideGenerationTimestamp = Boolean.TRUE;
@@ -140,6 +145,10 @@ public class PhpClientCodegen extends AbstractPhpCodegen {
 
         if (PSR18.equals(getLibrary())) {
             supportingFiles.add(new SupportingFile("DebugPlugin.mustache", toSrcPath(invokerPackage, srcBasePath), "DebugPlugin.php"));
+            // "create" is here because the API class also gets a method with the suffix "Request" for each operation
+            reservedOperationMethodNames.addAll(Arrays.asList("createrequest", "createuri", "create"));
+        } else {
+            reservedOperationMethodNames.addAll(Arrays.asList("createhttpclientoption", "getexceptionresponse"));
         }
 
     }

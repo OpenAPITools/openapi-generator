@@ -27,16 +27,19 @@ import org.openapitools.codegen.*;
 import org.openapitools.codegen.languages.PhpClientCodegen;
 import org.testng.Assert;
 import org.testng.annotations.BeforeMethod;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
 import java.io.File;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.php.PhpTestSupport.extractMethodLines;
+import static org.openapitools.codegen.php.PhpTestSupport.extractMethodNames;
 
 public class PhpClientCodegenTest {
 
@@ -299,5 +302,39 @@ public class PhpClientCodegenTest {
         Assert.assertListContains(createUriLines,
                 a -> a.equals("$query = $uri->getQuery() . '&' . $query;"),
                 "createUri must append query parameters to the query string in the path");
+    }
+
+    @DataProvider(name = "libraries")
+    public Object[][] libraries() {
+        return new Object[][]{
+                {PhpClientCodegen.GUZZLE, "create"},
+                // createRequest() is already a method of the API class
+                {PhpClientCodegen.PSR18, "callcreate"},
+        };
+    }
+
+    @Test(dataProvider = "libraries")
+    public void testOperationsNamedLikeMethodsOfApiClass(String library, String createMethodName) throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/php/operation-names-used-by-api-class.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+        codegen.setLibrary(library);
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        List<String> methodNames = extractMethodNames(Files.readString(files.get("DefaultApi.php").toPath()));
+
+        Assert.assertEquals(methodNames.size(), Set.copyOf(methodNames).size(), "Duplicate methods in " + methodNames);
+        Assert.assertTrue(methodNames.containsAll(List.of("callgetconfig", "setconfig", "callgethostindex", createMethodName)));
     }
 }

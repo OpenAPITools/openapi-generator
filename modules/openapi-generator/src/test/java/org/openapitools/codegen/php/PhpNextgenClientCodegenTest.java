@@ -37,11 +37,13 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.php.PhpTestSupport.extractMethod;
 import static org.openapitools.codegen.php.PhpTestSupport.extractMethodLines;
+import static org.openapitools.codegen.php.PhpTestSupport.extractMethodNames;
 
 public class PhpNextgenClientCodegenTest {
 
@@ -852,5 +854,29 @@ public class PhpNextgenClientCodegenTest {
                     a -> a.equals("$operationHost . $resourcePath . ($query ? $querySeparator . $query : ''),"),
                     requestMethod + " must use the query separator to build the URI");
         }
+    }
+
+    @Test
+    public void testOperationsNamedLikeMethodsOfApiClass() throws Exception {
+        File output = Files.createTempDirectory("test").toFile().getCanonicalFile();
+        output.deleteOnExit();
+
+        OpenAPI openAPI = new OpenAPIParser()
+                .readLocation("src/test/resources/3_0/php/operation-names-used-by-api-class.yaml", null, new ParseOptions()).getOpenAPI();
+
+        codegen.setOutputDir(output.getAbsolutePath());
+
+        ClientOptInput input = new ClientOptInput()
+                .openAPI(openAPI)
+                .config(codegen);
+
+        DefaultGenerator generator = new DefaultGenerator();
+        Map<String, File> files = generator.opts(input).generate().stream()
+                .collect(Collectors.toMap(File::getName, Function.identity()));
+
+        List<String> methodNames = extractMethodNames(Files.readString(files.get("DefaultApi.php").toPath()));
+
+        Assert.assertEquals(methodNames.size(), Set.copyOf(methodNames).size(), "Duplicate methods in " + methodNames);
+        Assert.assertTrue(methodNames.containsAll(List.of("callgetconfig", "setconfig", "callgethostindex", "create")));
     }
 }
