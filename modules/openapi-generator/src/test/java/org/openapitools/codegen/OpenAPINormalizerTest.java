@@ -16,6 +16,7 @@
 
 package org.openapitools.codegen;
 
+import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
@@ -23,6 +24,7 @@ import io.swagger.v3.oas.models.media.*;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import io.swagger.v3.parser.core.models.ParseOptions;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.testng.annotations.Test;
 
@@ -495,6 +497,21 @@ public class OpenAPINormalizerTest {
         assertEquals(openAPI.getPaths().get("/person/display/{personId}").getDelete().getTags().size(), 1);
         assertEquals(openAPI.getPaths().get("/person/display/{personId}").getGet().getTags().get(0), "list");
         assertEquals(openAPI.getPaths().get("/person/display/{personId}").getDelete().getTags().get(0), "delete");
+    }
+
+    @Test
+    public void testFixDuplicatedOperationIdWithPathItemRef() {
+        ParseOptions parseOptions = new ParseOptions();
+        parseOptions.setResolve(true);
+        OpenAPI openAPI = new OpenAPIParser().readLocation(
+                "src/test/resources/3_0/issue_25031.yaml", null, parseOptions).getOpenAPI();
+
+        new OpenAPINormalizer(openAPI, Map.of("FIX_DUPLICATED_OPERATIONID", "true")).normalize();
+
+        assertEquals(openAPI.getPaths().get("/branches/availability").getPut().getOperationId(),
+                "changeBranchesAvailability");
+        assertEquals(openAPI.getPaths().get("/system/branches/availability").getPut().getOperationId(),
+                "changeBranchesAvailability_0");
     }
 
     @Test
