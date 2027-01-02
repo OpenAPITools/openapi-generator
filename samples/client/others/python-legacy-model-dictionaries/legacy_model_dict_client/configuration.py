@@ -177,6 +177,7 @@ class Configuration:
     :param safe_chars_for_path_param: Safe characters for path parameter encoding.
     :param client_side_validation: Enable client-side validation. Default True.
     :param socket_options: Options to pass down to the underlying urllib3 socket.
+    :param keep_alive: Enable TCP keepalive on the underlying urllib3 sockets.
     :param datetime_format: Datetime format string for serialization.
     :param date_format: Date format string for serialization.
 
@@ -213,6 +214,7 @@ class Configuration:
         safe_chars_for_path_param: str='',
         client_side_validation: bool=True,
         socket_options: Optional[Any]=None,
+        keep_alive: bool=False,
         datetime_format: str="%Y-%m-%dT%H:%M:%S.%f%z",
         date_format: str="%Y-%m-%d",
         *,
@@ -349,6 +351,16 @@ class Configuration:
 
         self.socket_options = socket_options
         """Options to pass down to the underlying urllib3 socket
+        """
+        self.keep_alive = keep_alive
+        """Enable TCP keepalive on the underlying urllib3 sockets.
+
+           A long lived request, such as a watch, is otherwise dropped silently
+           by an idle proxy or load balancer. When enabled, the client asks the
+           kernel for the timings client-go uses: a 30 second idle time, a
+           probe every 15 seconds, and 9 unanswered probes before the
+           connection is dropped. Ignored if ``socket_options`` is set, which
+           takes precedence.
         """
 
         self.datetime_format = datetime_format
