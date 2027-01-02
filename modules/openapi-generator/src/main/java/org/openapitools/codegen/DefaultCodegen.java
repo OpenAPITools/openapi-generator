@@ -5799,6 +5799,17 @@ public class DefaultCodegen implements CodegenConfig {
             return codegenParameter;
         }
 
+        // The normalizer turns a 3.1 $ref with siblings (default, description, nullable, ...) into this allOf.
+        Schema declaredSchema = null;
+        if (ModelUtils.isAllOf(parameterSchema) && parameterSchema.getAllOf().size() == 1) {
+            Object item = parameterSchema.getAllOf().get(0);
+            if (item instanceof Schema && ((Schema) item).get$ref() != null) {
+                declaredSchema = parameterSchema;
+                parameterSchema = unaliasSchema((Schema) item);
+                parameterModelName = getParameterDataType(parameter, parameterSchema);
+            }
+        }
+
         if (getUseInlineModelResolver() && !(this instanceof RustServerCodegen)) {
             // for rust server, we cannot run the following as it uses
             // $ref (e.g. #components/schemas/Pet) to determine whether it's a model
@@ -5809,7 +5820,7 @@ public class DefaultCodegen implements CodegenConfig {
         codegenParameter.setTypeProperties(parameterSchema, openAPI);
         codegenParameter.setComposedSchemas(getComposedSchemas(parameterSchema));
 
-        if (ModelUtils.isNullable(parameterSchema)) { // use nullable defined in the spec
+        if (ModelUtils.isNullable(parameterSchema) || ModelUtils.isNullable(declaredSchema)) { // use nullable defined in the spec
             codegenParameter.isNullable = true;
         }
 
@@ -5890,7 +5901,9 @@ public class DefaultCodegen implements CodegenConfig {
             // referenced schemas
         }
 
-        CodegenProperty codegenProperty = fromProperty(parameter.getName(), parameterSchema, false);
+        // fromProperty unwraps the allOf itself and keeps its default, nullable and description
+        Schema annotatedSchema = declaredSchema != null ? declaredSchema : parameterSchema;
+        CodegenProperty codegenProperty = fromProperty(parameter.getName(), annotatedSchema, false);
         if (codegenProperty.isModel) {
             codegenParameter.isModel = true;
         }
@@ -5989,7 +6002,7 @@ public class DefaultCodegen implements CodegenConfig {
         }
 
         // set default value
-        codegenParameter.defaultValue = toDefaultParameterValue(codegenProperty, parameterSchema);
+        codegenParameter.defaultValue = toDefaultParameterValue(codegenProperty, annotatedSchema);
 
         finishUpdatingParameter(codegenParameter, parameter);
         return codegenParameter;

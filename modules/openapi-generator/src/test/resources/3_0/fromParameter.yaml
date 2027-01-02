@@ -33,3 +33,37 @@ paths:
             properties:
               setShouldExplodeQueryParam:
                 type: string
+  /all_of_ref:
+    get:
+      operationId: allOfRef
+      parameters:
+        - in: query
+          name: allOfRefQuery
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Letter'
+  /all_of_ref_nullable:
+    get:
+      operationId: allOfRefNullable
+      parameters:
+        - in: query
+          name: allOfRefNullableQuery
+          schema:
+            nullable: true
+            allOf:
+              - $ref: '#/components/schemas/Letter'
+  /all_of_ref_default:
+    get:
+      operationId: allOfRefDefault
+      parameters:
+        - in: query
+          name: allOfRefDefaultQuery
+          schema:
+            default: b
+            allOf:
+              - $ref: '#/components/schemas/Letter'
+components:
+  schemas:
+    Letter:
+      type: string
+      enum: [a, b]

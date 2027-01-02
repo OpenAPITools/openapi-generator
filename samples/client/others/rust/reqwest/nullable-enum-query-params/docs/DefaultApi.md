@@ -19,8 +19,8 @@ Get a widget summary
 
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
-**kind** | Option<**String**> | Kind filter, expressed as an anyOf with null |  |
-**sort** | Option<**String**> | Sort order, expressed as a $ref with sibling keywords |  |
+**kind** | Option<[**WidgetKind**](WidgetKind.md)> | Kind filter, expressed as an anyOf with null |  |
+**sort** | Option<[**SortDirection**](SortDirection.md)> | Sort order, expressed as a $ref with sibling keywords |  |
 
 ### Return type
 
@@ -49,7 +49,7 @@ Get a widget summary for a single widget
 Name | Type | Description  | Required | Notes
 ------------- | ------------- | ------------- | ------------- | -------------
 **widget_id** | **String** |  | [required] |
-**kind** | Option<**String**> | Kind filter, expressed as an anyOf with null |  |
+**kind** | Option<[**WidgetKind**](WidgetKind.md)> | Kind filter, expressed as an anyOf with null |  |
 
 ### Return type
 
