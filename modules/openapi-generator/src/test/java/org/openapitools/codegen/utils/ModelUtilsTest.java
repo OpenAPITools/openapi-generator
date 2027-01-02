@@ -669,6 +669,20 @@ public class ModelUtilsTest {
     }
 
     @Test
+    public void simplifyNullableAnyOfDoesNotMutateSharedInlineSchema() {
+        OpenAPI openAPI = new OpenAPI().specVersion(SpecVersion.V31);
+        Schema shared = new JsonSchema().types(Set.of("string"));
+        Schema parent = new ComposedSchema().anyOf(new ArrayList<>(Arrays.asList(
+                shared, new JsonSchema().types(Set.of("null")))));
+
+        Schema simplified = ModelUtils.simplifyOneOfAnyOfWithOnlyOneNonNullSubSchema(
+                openAPI, parent, parent.getAnyOf());
+
+        assertTrue(simplified.getNullable());
+        assertNull(shared.getNullable());
+    }
+
+    @Test
     public void simplifyAnyOfWithOnlyOneNonNullSubSchemaKeepsReadOnlyWriteOnlyAttribute() {
         OpenAPI openAPI = TestUtils.parseSpec("src/test/resources/3_0/simplifyOneOfAnyOf_test.yaml");
         Schema schema;

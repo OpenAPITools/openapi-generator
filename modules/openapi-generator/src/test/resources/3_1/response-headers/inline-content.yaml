@@ -1,0 +1,124 @@
+openapi: 3.1.0
+info:
+  title: Inline header content
+  version: 1.0.0
+paths:
+  /read:
+    get:
+      operationId: read
+      parameters:
+        - name: X-Arg
+          in: header
+          content:
+            application/json: {}
+        - name: X-Problem-Arg
+          in: header
+          content:
+            application/problem+json: {}
+      responses:
+        '200':
+          description: Success
+          headers:
+            X-Choice:
+              content:
+                application/json:
+                  schema:
+                    oneOf:
+                      - type: string
+                      - type: integer
+            X-Problem:
+              content:
+                'application/problem+json; charset=utf-8':
+                  schema:
+                    type: string
+            X-Other:
+              content:
+                application/vnd.nojson:
+                  schema:
+                    type: string
+            X-Plain:
+              content:
+                text/plain: {}
+            Content-Type:
+              content:
+                application/json: {}
+            X-Blocked:
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    anyOf:
+                      - type: 'null'
+            X-Blocked-One:
+              content:
+                application/json:
+                  schema:
+                    type: integer
+                    oneOf:
+                      - $ref: '#/components/schemas/NullValue'
+            X-Only:
+              content:
+                application/json:
+                  schema:
+                    anyOf:
+                      - type: 'null'
+            X-Anything:
+              content:
+                application/json:
+                  schema: {}
+            X-Free:
+              content:
+                application/json: {}
+            X-Repeat:
+              content:
+                application/json:
+                  schema:
+                    anyOf:
+                      - type: 'null'
+                      - $ref: '#/components/schemas/NullValue'
+            X-Map:
+              content:
+                application/json:
+                  schema:
+                    type: object
+                    additionalProperties:
+                      type: array
+                      uniqueItems: true
+                      items: { type: string }
+            X-Only-Ref:
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/OnlyNull'
+            X-Any:
+              content:
+                application/json:
+                  schema:
+                    anyOf:
+                      - type: string
+                      - $ref: '#/components/schemas/NullValue'
+            X-One:
+              content:
+                application/json:
+                  schema:
+                    oneOf:
+                      - type: string
+                      - $ref: '#/components/schemas/NullValue'
+            X-Shared:
+              $ref: '#/components/headers/Shared'
+components:
+  schemas:
+    NullValue:
+      type: 'null'
+    OnlyNull:
+      anyOf:
+        - type: 'null'
+  headers:
+    Shared:
+      content:
+        application/vnd.example+json:
+          schema:
+            anyOf:
+              - type: boolean
+              - type: integer
+              - type: 'null'

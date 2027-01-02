@@ -1,0 +1,42 @@
+{{#responses}}
+{{#headers}}
+{{#vendorExtensions.x-typescript-json-response-header}}
+    /** Decode {{baseName}} from {{nickname}}Raw().raw without reading the body. */
+    {{vendorExtensions.x-typescript-parser-name}}(response: Response): {{{dataType}}}{{^isNull}}{{#isNullable}} | null{{/isNullable}}{{/isNull}}{{^required}} | undefined{{/required}} {
+        const name = {{{.}}};
+{{#vendorExtensions.x-typescript-parser-status}}
+        if (!({{{.}}})) {
+            throw new Error(`Unexpected response status ${response.status} for ${name}`);
+        }
+{{/vendorExtensions.x-typescript-parser-status}}
+        const raw = response.headers.get(name);
+        if (raw === null) {
+{{#required}}
+            throw new Error(`Required response header ${name} is missing`);
+{{/required}}
+{{^required}}
+            return undefined;
+{{/required}}
+        }
+        const jsonValue = JSON.parse(raw);
+        if (jsonValue === null) {
+{{#isNullable}}
+            return null;
+{{/isNullable}}
+{{^isNullable}}
+            throw new Error(`Response header ${name} must not be null`);
+{{/isNullable}}
+        }
+{{#isNull}}
+        throw new Error(`Response header ${name} must be null`);
+{{/isNull}}
+{{^isNull}}
+{{#vendorExtensions}}
+        return {{>apisDateConversion}};
+{{/vendorExtensions}}
+{{/isNull}}
+    }
+
+{{/vendorExtensions.x-typescript-json-response-header}}
+{{/headers}}
+{{/responses}}

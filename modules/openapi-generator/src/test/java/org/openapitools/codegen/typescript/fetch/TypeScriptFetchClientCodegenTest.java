@@ -39,6 +39,24 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Test(groups = {TypeScriptGroups.TYPESCRIPT, TypeScriptGroups.TYPESCRIPT_FETCH})
 public class TypeScriptFetchClientCodegenTest {
     @Test
+    public void testJsonResponseHeaders() throws IOException {
+        Path output = Files.createTempDirectory("typescript-fetch-response-headers");
+        output.toFile().deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_1/response-headers/typed-response-headers.yaml")
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path api = output.resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api,
+                "parseDownloadFileXJsonResultHeader(response: Response): HeaderResult | undefined",
+                "parseDownloadFileXVendorJsonResultHeader(",
+                "parseGetHeaderMetadataXJsonResultHeader(");
+        TestUtils.assertFileNotContains(api, "parseDownloadFileXTraceHeader(");
+    }
+
+    @Test
     public void testJsonContentHeaders() throws IOException {
         File output = Files.createTempDirectory("typescript-fetch-json-header").toFile();
         output.deleteOnExit();
@@ -168,7 +186,7 @@ public class TypeScriptFetchClientCodegenTest {
                     Files.exists(fresh.toPath().resolve("models/Report.ts")));
             TestUtils.assertFileNotContains(fresh.toPath().resolve("apis/ReportApi.ts"), "ReportToJSON");
             TestUtils.assertFileNotContains(second.toPath().resolve("apis/ReportApi.ts"), "ReportToJSON");
-            TestUtils.assertFileNotContains(second.toPath().resolve("runtime.ts"), "jsonStringifyForHeader");
+            TestUtils.assertFileNotContains(second.toPath().resolve("runtime.ts"), "jsonStringifyForHeader", "function mapValues(");
         } finally {
             org.apache.commons.io.FileUtils.deleteDirectory(first);
             org.apache.commons.io.FileUtils.deleteDirectory(second);
@@ -183,6 +201,20 @@ public class TypeScriptFetchClientCodegenTest {
 
     @Test(dataProvider = "runtimeCheckOptions")
     public void testJsonContentHeaderRuntime(boolean withoutRuntimeChecks) throws IOException, InterruptedException {
+        runJsonHeaderTest(withoutRuntimeChecks, "typescript-json-header.yaml", "json-header-runtime.cjs");
+    }
+
+    @Test(dataProvider = "runtimeCheckOptions")
+    public void testJsonResponseHeaderRuntime(boolean withoutRuntimeChecks) throws IOException, InterruptedException {
+        runJsonHeaderTest(withoutRuntimeChecks, "response-headers/typed-response-headers.yaml", "json-response-header.cjs");
+    }
+
+    @Test(dataProvider = "runtimeCheckOptions")
+    public void testInlineJsonResponseHeaderRuntime(boolean withoutRuntimeChecks) throws IOException, InterruptedException {
+        runJsonHeaderTest(withoutRuntimeChecks, "response-headers/inline-content.yaml", "inline-response-header.cjs");
+    }
+
+    private void runJsonHeaderTest(boolean withoutRuntimeChecks, String spec, String script) throws IOException, InterruptedException {
         try {
             if (new ProcessBuilder("node", "-e", "if (typeof Headers === 'undefined') process.exit(1)").start().waitFor() != 0
                     || new ProcessBuilder("tsc", "--version").start().waitFor() != 0) {
@@ -195,7 +227,7 @@ public class TypeScriptFetchClientCodegenTest {
         try {
             CodegenConfigurator configurator = new CodegenConfigurator()
                     .setGeneratorName("typescript-fetch")
-                    .setInputSpec("src/test/resources/3_1/typescript-json-header.yaml")
+                    .setInputSpec("src/test/resources/3_1/" + spec)
                     .setOutputDir(output.getAbsolutePath())
                     .addAdditionalProperty("withoutRuntimeChecks", withoutRuntimeChecks);
             new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
@@ -204,8 +236,9 @@ public class TypeScriptFetchClientCodegenTest {
                     .directory(output).redirectErrorStream(true).start();
             String compileOutput = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             Assert.assertEquals(compile.waitFor(), 0, compileOutput);
-            Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_1/typescript-fetch/json-header-runtime.cjs")
-                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString())
+            Process test = new ProcessBuilder("node", Paths.get("src/test/resources/3_1/typescript-fetch", script)
+                    .toAbsolutePath().toString(), output.toPath().resolve("compiled").toString(),
+                    Boolean.toString(withoutRuntimeChecks))
                     .redirectErrorStream(true).start();
             String testOutput = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
             Assert.assertEquals(test.waitFor(), 0, testOutput);

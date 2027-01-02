@@ -38,6 +38,14 @@ All URIs are relative to *{{basePath}}*
 
 {{#returnType}}{{#returnTypeIsPrimitive}}**{{{returnType}}}**{{/returnTypeIsPrimitive}}{{^returnTypeIsPrimitive}}[**{{returnType}}**]({{returnBaseType}}.md){{/returnTypeIsPrimitive}}{{/returnType}}{{^returnType}}`void` (Empty response body){{/returnType}}
 
+{{#responses}}
+{{#headers}}
+{{#vendorExtensions.x-typescript-json-response-header}}
+* HTTP {{#isDefault}}default{{/isDefault}}{{^isDefault}}{{code}}{{/isDefault}} `{{baseName}}` — `api.{{vendorExtensions.x-typescript-parser-name}}(response.raw)` returns `{{{dataType}}}{{^isNull}}{{#isNullable}} | null{{/isNullable}}{{/isNull}}{{^required}} | undefined{{/required}}`. Use the response from `await api.{{nickname}}Raw(...)`.{{^required}} A missing header returns `undefined`.{{/required}}
+
+{{/vendorExtensions.x-typescript-json-response-header}}
+{{/headers}}
+{{/responses}}
 ### Authorization
 
 {{^authMethods}}No authorization required{{/authMethods}}{{#authMethods}}[{{{name}}}{{#isOAuth}} {{flow}}{{/isOAuth}}](../README.md#{{{name}}}{{#isOAuth}}-{{flow}}{{/isOAuth}}){{^-last}}, {{/-last}}{{/authMethods}}
