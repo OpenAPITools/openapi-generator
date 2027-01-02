@@ -106,9 +106,22 @@
      * @see <a href="{{url}}">{{summary}} Documentation</a>
     {{/externalDocs}}
      */
-    public {{#returnType}}ResponseEntity<{{#isResponseFile}}{{#useAbstractionForFiles}}org.springframework.core.io.Resource{{/useAbstractionForFiles}}{{^useAbstractionForFiles}}{{{returnType}}}{{/useAbstractionForFiles}}{{/isResponseFile}}{{^isResponseFile}}{{{returnType}}}{{/isResponseFile}}>{{/returnType}}{{^returnType}}ResponseEntity<Void>{{/returnType}} {{operationId}}WithHttpInfo({{#lambda.titlecase}}{{operationId}}{{/lambda.titlecase}}Request requestParameters) throws RestClientResponseException {
+    public {{>httpInfoReturnType}} {{operationId}}WithHttpInfo({{#lambda.titlecase}}{{operationId}}{{/lambda.titlecase}}Request requestParameters) throws RestClientResponseException {
         return this.{{operationId}}WithHttpInfo({{#allParams}}requestParameters.{{paramName}}(){{^-last}}, {{/-last}}{{/allParams}});
     }
+    {{#generateMediaTypeOverloads}}
+
+    /**
+     * {{summary}}{{^summary}}Invoke {{operationId}} with per-request media types.{{/summary}}
+     * @param requestParameters The {{operationId}} request parameters
+{{>mediaTypeOverloadDocs}}
+     * @return The HTTP response
+     * @throws RestClientResponseException if an error occurs while attempting to invoke the API
+     */
+    public {{>httpInfoReturnType}} {{operationId}}WithHttpInfo({{#lambda.titlecase}}{{operationId}}{{/lambda.titlecase}}Request requestParameters, {{>mediaTypeOverloadParams}}) throws RestClientResponseException {
+        return this.{{operationId}}WithHttpInfo({{#allParams}}requestParameters.{{paramName}}(), {{/allParams}}{{vendorExtensions.x-accept-param.paramName}}{{#vendorExtensions.x-content-type-param}}, {{paramName}}{{/vendorExtensions.x-content-type-param}});
+    }
+    {{/generateMediaTypeOverloads}}
 
     /**
      * {{summary}}

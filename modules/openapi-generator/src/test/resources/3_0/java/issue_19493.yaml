@@ -1,0 +1,41 @@
+openapi: 3.0.3
+info:
+  title: Per-request media types
+  version: 1.0.0
+paths:
+  /invoice:
+    get:
+      operationId: getInvoice
+      responses:
+        '200':
+          description: Invoice
+          content:
+            application/xml:
+              schema:
+                type: string
+            application/json:
+              schema:
+                type: string
+    put:
+      operationId: updateInvoice
+      parameters:
+        - in: query
+          name: accept
+          schema:
+            type: string
+        - in: query
+          name: contentType
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          text/plain:
+            schema:
+              type: string
+          application/json:
+            schema:
+              type: string
+      responses:
+        '204':
+          description: Updated

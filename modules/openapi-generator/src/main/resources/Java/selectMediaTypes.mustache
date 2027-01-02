@@ -1,0 +1,21 @@
+        final String[] localVarAccepts = { {{#hasProduces}}
+            {{#produces}}"{{{mediaType}}}"{{^-last}}, {{/-last}}{{/produces}}
+        {{/hasProduces}}};
+        final List<MediaType> localVarAccept = {{#generateMediaTypeOverloads}}{{#vendorExtensions.x-accept-param}}{{paramName}} != null ? {{paramName}} : {{/vendorExtensions.x-accept-param}}{{/generateMediaTypeOverloads}}apiClient.selectHeaderAccept(localVarAccepts);
+        final String[] localVarContentTypes = { {{#hasConsumes}}
+            {{#consumes}}"{{{mediaType}}}"{{^-last}}, {{/-last}}{{/consumes}}
+        {{/hasConsumes}}};
+        final MediaType localVarContentType = {{#generateMediaTypeOverloads}}{{#vendorExtensions.x-content-type-param}}{{paramName}} != null ? {{paramName}} : {{/vendorExtensions.x-content-type-param}}{{/generateMediaTypeOverloads}}apiClient.selectHeaderContentType(localVarContentTypes);
+
+        {{#generateMediaTypeOverloads}}
+        {{#vendorExtensions.x-accept-param}}
+        if ({{paramName}} != null) {
+            headerParams.setAccept({{paramName}});
+        }
+        {{/vendorExtensions.x-accept-param}}
+        {{#vendorExtensions.x-content-type-param}}
+        if ({{paramName}} != null) {
+            headerParams.setContentType({{paramName}});
+        }
+        {{/vendorExtensions.x-content-type-param}}
+        {{/generateMediaTypeOverloads}}
