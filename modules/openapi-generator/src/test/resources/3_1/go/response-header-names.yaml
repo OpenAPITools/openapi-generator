@@ -1,0 +1,99 @@
+openapi: 3.1.0
+info:
+  title: Go response header names
+  version: 1.0.0
+paths:
+  /download:
+    get:
+      operationId: downloadFile
+      responses:
+        '200':
+          description: Download
+          headers:
+            X-JSON-Result: &json
+              content:
+                application/json:
+                  schema:
+                    type: string
+            X-HTTP-API-ID: *json
+            X-Link:
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    format: uri
+            X-File:
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    format: binary
+            X-Trace: *json
+            X-Trace-Header: *json
+            X_Name: *json
+            X-Name: *json
+            X-Key: *json
+            X-Part-As-Result: *json
+            X-Meta: *json
+            X-State: *json
+            X-Ref: *json
+        '201':
+          description: Literal numeric suffix
+          headers:
+            X-Ref200: *json
+        '404':
+          description: Not found
+          headers:
+            X-Ref: *json
+  /alternate:
+    get:
+      operationId: downloadFileX
+      responses:
+        '200':
+          description: Same parser candidate as downloadFile with X-Key
+          headers:
+            Key: *json
+  /report:
+    get:
+      operationId: report
+      responses:
+        '204':
+          description: Report
+          headers:
+            X-Report-ID: *json
+  /parse:
+    get:
+      operationId: parseReport
+      responses:
+        '204':
+          description: Report
+          headers:
+            X-Report-ID: *json
+  /lookup:
+    get:
+      operationId: findFile
+      tags: [files, archive]
+      responses:
+        '200':
+          description: Shared operation
+          headers:
+            X-Result: *json
+components:
+  schemas:
+    State:
+      type: string
+      enum: [active, inactive]
+    ResultHeader:
+      oneOf:
+        - $ref: '#/components/schemas/ParseDownloadFileXPart'
+        - $ref: '#/components/schemas/Metadata'
+    ParseDownloadFileXPart:
+      type: object
+      properties:
+        part:
+          type: string
+    Metadata:
+      type: object
+      properties:
+        id:
+          type: string

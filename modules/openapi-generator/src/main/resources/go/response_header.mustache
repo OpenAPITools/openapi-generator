@@ -1,0 +1,35 @@
+{{#vendorExtensions.x-go-json-response-headers}}
+
+// {{functionName}} decodes the JSON response header {{headerName}} without reading the body.
+// The bool reports presence, including malformed values and JSON null. Errors leave the raw response intact.
+func {{functionName}}(response *http.Response) (*{{{dataType}}}, bool, error) {
+    const headerName = "{{{headerName}}}"
+    if response == nil {
+        return nil, false, reportError("cannot decode %s from a nil response", headerName)
+    }
+    if !({{{statusCondition}}}) {
+        return nil, false, reportError("unexpected response status %d for {{functionName}}", response.StatusCode)
+    }
+    var value *{{{dataType}}}
+    present, err := decodeJSONResponseHeader(response.Header, headerName, &value)
+    if err != nil {
+        return nil, present, err
+    }
+    {{#required}}
+    if !present {
+        return nil, false, reportError("required response header %s is missing", headerName)
+    }
+    {{/required}}
+    {{#nullOnly}}
+    if value != nil {
+        return nil, true, reportError("response header %s must be null", headerName)
+    }
+    {{/nullOnly}}
+    {{^nullable}}
+    if present && value == nil {
+        return nil, true, reportError("response header %s must not be null", headerName)
+    }
+    {{/nullable}}
+    return value, present, nil
+}
+{{/vendorExtensions.x-go-json-response-headers}}

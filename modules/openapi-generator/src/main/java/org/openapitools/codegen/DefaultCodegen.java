@@ -5083,6 +5083,7 @@ public class DefaultCodegen implements CodegenConfig {
                         String headerName = entry.getKey();
                         Header header = ModelUtils.getReferencedHeader(this.openAPI, entry.getValue());
                         CodegenParameter responseHeader = headerToCodegenParameter(header, headerName, imports, String.format(Locale.ROOT, "%sResponseParameter", r.code));
+                        responseHeader.headerIsJsonMimeType = getJsonResponseHeaderSchema(headerName, header) != null;
                         responseHeaders.add(responseHeader);
                     }
                     r.setResponseHeaders(responseHeaders);
@@ -5759,7 +5760,9 @@ public class DefaultCodegen implements CodegenConfig {
             Map.Entry<String, MediaType> entry = content.entrySet().iterator().next();
             codegenParameter.contentType = entry.getKey();
             parameterSchema = entry.getValue().getSchema();
-            parameterModelName = getParameterDataType(parameter, parameterSchema);
+            if (parameterSchema != null) {
+                parameterModelName = getParameterDataType(parameter, parameterSchema);
+            }
         } else {
             parameterSchema = null;
         }
@@ -5777,8 +5780,13 @@ public class DefaultCodegen implements CodegenConfig {
             codegenParameter.isPathParam = true;
         } else if (parameter instanceof HeaderParameter || "header".equalsIgnoreCase(parameter.getIn())) {
             codegenParameter.isHeaderParam = true;
-            codegenParameter.headerIsJsonMimeType = isJsonMimeType(codegenParameter.contentType)
-                    || isJsonVendorMimeType(codegenParameter.contentType);
+            if (parameterSchema == null && parameter.getContent() != null) {
+                codegenParameter.headerIsJsonMimeType = isJsonHeaderContent(parameter.getName(), parameter.getContent());
+                parameterSchema = codegenParameter.headerIsJsonMimeType ? new JsonSchema() : new StringSchema();
+            } else {
+                codegenParameter.headerIsJsonMimeType = isJsonMimeType(codegenParameter.contentType)
+                        || isJsonVendorMimeType(codegenParameter.contentType);
+            }
         } else if (parameter instanceof CookieParameter || "cookie".equalsIgnoreCase(parameter.getIn())) {
             codegenParameter.isCookieParam = true;
         } else {
@@ -6258,6 +6266,98 @@ public class DefaultCodegen implements CodegenConfig {
     }
 
     /**
+     * Returns the schema for a JSON response header, including structured +json media types.
+     * OpenAPI ignores Content-Type in response headers and permits a single content entry.
+     */
+    protected static Schema<?> getJsonResponseHeaderSchema(String name, Header header) {
+        Content content = header.getContent();
+        return isJsonHeaderContent(name, content)
+                ? Objects.requireNonNullElseGet(content.values().iterator().next().getSchema(), JsonSchema::new) : null;
+    }
+
+    private static boolean isJsonHeaderContent(String name, Content content) {
+        if ("Content-Type".equalsIgnoreCase(name) || content == null || content.size() != 1) {
+            return false;
+        }
+        String mime = StringUtils.substringBefore(content.keySet().iterator().next(), ";").trim();
+        return isJsonMimeType(mime) || mime.toLowerCase(Locale.ROOT).endsWith("+json");
+    }
+
+    // A null alternative cannot override constraints on the union itself.
+    static boolean excludesHeaderNull(Schema<?> schema) {
+        Set<String> types = ModelUtils.getTypes(schema);
+        return (!types.isEmpty() && !types.contains("null"))
+                || (schema.getEnum() != null && schema.getEnum().stream().noneMatch(Objects::isNull))
+                || schema.getConst() != null || (schema.getNot() != null && ModelUtils.isNullType(schema.getNot()));
+    }
+
+    // Repeated null alternatives are equivalent to null in anyOf, but not in oneOf.
+    static boolean isNullOnlyHeaderUnion(OpenAPI api, Schema<?> schema) {
+        if (!ModelUtils.isAnyOf(schema) && !ModelUtils.isOneOf(schema)) {
+            return false;
+        }
+        List<Schema> choices = ModelUtils.getInterfaces(schema);
+        return (choices.size() == 1 || ModelUtils.isAnyOf(schema)) && choices.stream()
+                .allMatch(s -> ModelUtils.getTypes(ModelUtils.getReferencedSchemaChain(api, s)).equals(Set.of("null")));
+    }
+
+    /**
+     * Set nullability on the response's own property, keeping the declared schema for language-specific types.
+     */
+    protected Schema<?> prepareJsonResponseHeader(ApiResponse response, CodegenProperty header) {
+        Header source = ModelUtils.getReferencedHeader(openAPI, response.getHeaders().get(header.baseName));
+        Schema<?> schema = getJsonResponseHeaderSchema(header.baseName, source);
+        if (schema != null) {
+            Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+            Set<String> types = ModelUtils.getTypes(resolved);
+            List<Schema> choices = ModelUtils.hasOneOf(resolved) || ModelUtils.hasAnyOf(resolved)
+                    ? ModelUtils.getInterfaces(resolved) : Collections.emptyList();
+            boolean nullOnlyUnion = isNullOnlyHeaderUnion(openAPI, resolved);
+            if (nullOnlyUnion && excludesHeaderNull(resolved)) {
+                // Keep the declared parent type instead of generating a nonexistent AnyOfNull model.
+                Schema<?> parent = ModelUtils.cloneSchema(resolved, true);
+                parent.setAnyOf(null);
+                parent.setOneOf(null);
+                header.dataType = getTypeDeclaration(parent);
+                header.isNull = false;
+                header.isNullable = false;
+                return parent;
+            }
+            // With normalization disabled a null branch can still be a reference.
+            boolean hasNull = choices.stream().map(s -> ModelUtils.getReferencedSchemaChain(openAPI, s))
+                    .anyMatch(s -> ModelUtils.getTypes(s).equals(Set.of("null")));
+            header.isNull = types.equals(Set.of("null")) || nullOnlyUnion;
+            header.isNullable = types.contains("null") || hasNull || resolved.equals(new JsonSchema())
+                    || ModelUtils.isNullable(schema) || ModelUtils.isNullable(resolved);
+        }
+        return schema;
+    }
+
+    // Qualify all occurrences across statuses. Collisions within a single response use the language's suffixes.
+    protected static Set<String> getAmbiguousResponseHeaderNames(CodegenOperation op, Function<CodegenProperty, String> name) {
+        Map<String, CodegenResponse> first = new HashMap<>();
+        Set<String> ambiguous = new HashSet<>();
+        for (CodegenResponse response : op.responses) {
+            for (CodegenProperty header : response.headers) {
+                String key = name.apply(header);
+                if (key != null && first.computeIfAbsent(key, k -> response) != response) {
+                    ambiguous.add(key);
+                }
+            }
+        }
+        return ambiguous;
+    }
+
+    // A more specific response wins even when it does not declare this header.
+    protected static List<CodegenResponse> getMoreSpecificResponses(CodegenResponse response, List<CodegenResponse> responses) {
+        if (!response.isDefault && !response.isRange()) {
+            return Collections.emptyList();
+        }
+        return responses.stream().filter(r -> !r.isDefault && (response.isDefault
+                || (!r.isRange() && r.code.charAt(0) == response.code.charAt(0)))).collect(Collectors.toList());
+    }
+
+    /**
      * Add headers to codegen property
      *
      * @param response   API response
@@ -6273,6 +6373,9 @@ public class DefaultCodegen implements CodegenConfig {
                 Schema schema = header.getSchema();
                 if (schema == null && header.getContent() != null && !header.getContent().isEmpty()) {
                     schema = header.getContent().values().iterator().next().getSchema();
+                }
+                if (schema == null) {
+                    schema = getJsonResponseHeaderSchema(headerEntry.getKey(), header);
                 }
                 if (schema == null) {
                     LOGGER.warn("No schema defined for Header '{}', using a String schema", headerEntry.getKey());

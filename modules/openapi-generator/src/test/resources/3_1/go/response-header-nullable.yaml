@@ -1,0 +1,95 @@
+openapi: 3.1.0
+info:
+  title: Nullable JSON response headers
+  version: 1.0.0
+paths:
+  /read:
+    get:
+      operationId: read
+      responses:
+        '200':
+          description: Metadata
+          headers:
+            X-Any:
+              content:
+                application/example+json:
+                  schema:
+                    anyOf:
+                      - type: string
+                      - type: 'null'
+            X-One:
+              content:
+                application/json:
+                  schema:
+                    oneOf:
+                      - $ref: '#/components/schemas/NullValue'
+                      - $ref: '#/components/schemas/Result'
+            X-Types:
+              content:
+                application/json:
+                  schema:
+                    type: ['null', string]
+            X-Alias:
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/Alias'
+            X-Only:
+              $ref: '#/components/headers/OnlyNull'
+            X-Mixed:
+              content:
+                application/json:
+                  schema:
+                    anyOf:
+                      - type: string
+                      - type: integer
+                      - type: 'null'
+            X-Multiple:
+              content:
+                application/json:
+                  schema:
+                    type: ['null', integer, string]
+            X-Null-Choice:
+              content:
+                application/json:
+                  schema:
+                    anyOf:
+                      - type: 'null'
+            X-Blocked:
+              content:
+                application/json:
+                  schema:
+                    type: string
+                    anyOf:
+                      - type: 'null'
+            X-Text:
+              content:
+                application/json:
+                  schema:
+                    type: string
+            X-Strict:
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/Result'
+components:
+  headers:
+    OnlyNull:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: 'null'
+  schemas:
+    NullValue:
+      type: 'null'
+    Text:
+      type: [string, 'null']
+    Alias:
+      $ref: '#/components/schemas/Text'
+    Result:
+      type: object
+      required: [path]
+      properties:
+        path:
+          type: string

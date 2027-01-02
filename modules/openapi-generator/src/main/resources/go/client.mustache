@@ -969,3 +969,27 @@ func formatErrorMessage(status string, v interface{}) string {
 
 	return strings.TrimSpace(fmt.Sprintf("%s %s", status, str))
 }
+{{#x-go-has-json-response-header}}
+
+// decodeJSONResponseHeader keeps repeated header fields separate: JSON values must not be comma-joined.
+func decodeJSONResponseHeader(headers http.Header, name string, value interface{}) (bool, error) {
+    var values []string
+    present := false
+    for key, entries := range headers {
+        if strings.EqualFold(key, name) {
+            present = true
+            values = append(values, entries...)
+        }
+    }
+    if !present {
+        return false, nil
+    }
+    if len(values) != 1 {
+        return true, fmt.Errorf("response header %q: expected one JSON value, got %d", name, len(values))
+    }
+    if err := json.Unmarshal([]byte(values[0]), value); err != nil {
+        return true, fmt.Errorf("decode response header %q: %w", name, err)
+    }
+    return true, nil
+}
+{{/x-go-has-json-response-header}}

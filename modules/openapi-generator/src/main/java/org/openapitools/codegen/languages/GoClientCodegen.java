@@ -21,8 +21,11 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import com.google.common.collect.Iterables;
 import com.samskivert.mustache.Mustache;
+import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
+import lombok.RequiredArgsConstructor;
 import lombok.Setter;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
@@ -34,6 +37,7 @@ import org.openapitools.codegen.model.ModelMap;
 import org.openapitools.codegen.model.ModelsMap;
 import org.openapitools.codegen.model.OperationMap;
 import org.openapitools.codegen.model.OperationsMap;
+import org.openapitools.codegen.templating.mustache.UniqueLambda;
 import org.openapitools.codegen.utils.ModelUtils;
 import org.openapitools.codegen.utils.ProcessUtils;
 import org.slf4j.Logger;
@@ -45,6 +49,7 @@ import java.util.*;
 import static org.openapitools.codegen.model.EnumVarMap.ENUM_VARS;
 import static org.openapitools.codegen.utils.CamelizeOption.LOWERCASE_FIRST_LETTER;
 import static org.openapitools.codegen.utils.EnumUtils.getEnumValues;
+import static org.openapitools.codegen.utils.EnumUtils.getEnumVars;
 import static org.openapitools.codegen.utils.ModelUtils.hasAnyOf;
 import static org.openapitools.codegen.utils.ModelUtils.hasOneOf;
 import static org.openapitools.codegen.utils.StringUtils.camelize;
@@ -74,6 +79,16 @@ public class GoClientCodegen extends AbstractGoCodegen {
 
     // A cache to efficiently lookup schema `toModelName()` based on the schema Key
     private Map<String, String> schemaKeyToModelNameCache = new HashMap<>();
+
+    @RequiredArgsConstructor
+    private static class ResponseHeaderParser {
+        final CodegenOperation operation;
+        final String status;
+        final CodegenProperty header;
+    }
+
+    private final Map<String, List<ResponseHeaderParser>> responseHeaderParsers = new TreeMap<>();
+    private final Set<String> responseHeaderNames = new HashSet<>();
 
     public GoClientCodegen() {
         super();
@@ -183,8 +198,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
     @Override
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
-        if (parameter.isHeaderParam
-                && (isJsonMimeType(parameter.contentType) || isJsonVendorMimeType(parameter.contentType))) {
+        if (parameter.isHeaderParam && parameter.headerIsJsonMimeType) {
             parameter.vendorExtensions.put("x-go-json-header", true);
             additionalProperties.put("x-go-has-json-header", true);
         }
@@ -231,6 +245,9 @@ public class GoClientCodegen extends AbstractGoCodegen {
     @Override
     public void processOpts() {
         additionalProperties.remove("x-go-has-json-header");
+        additionalProperties.remove("x-go-has-json-response-header");
+        responseHeaderParsers.clear();
+        responseHeaderNames.clear();
         this.setLegacyDiscriminatorBehavior(false);
         super.processOpts();
 
@@ -339,6 +356,8 @@ public class GoClientCodegen extends AbstractGoCodegen {
             setGenerateUnmarshalJSON(Boolean.parseBoolean(additionalProperties.get(CodegenConstants.GENERATE_UNMARSHAL_JSON).toString()));
         }
 
+
+        additionalProperties.put("lambda.uniqueLines", new UniqueLambda("\n", false));
 
         // add lambda for mustache templates to handle oneOf/anyOf naming
         // e.g. []string => ArrayOfString
@@ -844,14 +863,141 @@ public class GoClientCodegen extends AbstractGoCodegen {
     }
 
     @Override
+    public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
+        CodegenResponse result = super.fromResponse(responseCode, response);
+        for (CodegenProperty header : result.headers) {
+            Schema<?> schema = prepareJsonResponseHeader(response, header);
+            if (schema == null) {
+                continue;
+            }
+            Schema<?> resolved = ModelUtils.getReferencedSchemaChain(openAPI, schema);
+            if (Boolean.parseBoolean(openapiNormalizer().get("DISABLE_ALL")) && (hasOneOf(resolved) || hasAnyOf(resolved))) {
+                // Select the non-null branch for the parser without rewriting the source schema.
+                List<Schema> choices = new ArrayList<>(ModelUtils.getInterfaces(resolved));
+                if (choices.removeIf(choice -> ModelUtils.isNullTypeSchema(openAPI, choice))) {
+                    header.isNullable = true;
+                    header.isNull = choices.isEmpty();
+                    if (choices.size() == 1) {
+                        header.dataType = getTypeDeclaration(unaliasSchema(choices.get(0)));
+                    }
+                }
+            }
+            Set<String> types = ModelUtils.getTypes(resolved);
+            if (header.isNull || (types.contains("null") && types.size() != 2)) {
+                header.dataType = "interface{}";
+            } else if (ModelUtils.isNullType(resolved)) {
+                // With normalization disabled, the first type in a nullable pair can be null.
+                Schema<?> value = ModelUtils.cloneSchema(resolved, true);
+                value.getTypes().remove("null");
+                header.dataType = getTypeDeclaration(value);
+            }
+            header.vendorExtensions.put("x-go-json-response-header", true);
+        }
+        return result;
+    }
+
+    @Override
+    public void addOperationToGroup(String tag, String resourcePath, Operation operation, CodegenOperation op,
+                                    Map<String, List<CodegenOperation>> operations) {
+        // Use the mapped operation ID before the core generator adds order-dependent suffixes.
+        String operationName = StringUtils.capitalize(op.operationId);
+        super.addOperationToGroup(tag, resourcePath, operation, op, operations);
+        if (generateInterfaces) {
+            responseHeaderNames.add(toApiName(tag));
+        }
+        Set<String> ambiguous = getAmbiguousResponseHeaderNames(op, h ->
+                h.vendorExtensions.containsKey("x-go-json-response-header") ? h.nameInPascalCase : null);
+        for (CodegenResponse response : op.responses) {
+            for (CodegenProperty header : response.headers) {
+                if (header.vendorExtensions.containsKey("x-go-json-response-header")) {
+                    String status = response.isDefault ? "Default" : response.code;
+                    String name = header.nameInPascalCase;
+                    String stem = operationName + name + (ambiguous.contains(name) ? status : "");
+                    responseHeaderParsers.computeIfAbsent(stem, k -> new ArrayList<>())
+                            .add(new ResponseHeaderParser(op, status, header));
+                }
+            }
+        }
+    }
+
+    // All operations have been grouped when the first API is processed. Allocate the whole package
+    // before rendering it, independently of the order of paths, tags, responses and wire names.
+    private void allocateResponseHeaderNames(Collection<CodegenModel> models) {
+        // Only declarations capable of matching Parse...Header[digits] compete with parsers.
+        // API interfaces are reserved during grouping. New... constructors and ...Request/Service types cannot match.
+        for (CodegenModel model : models) {
+            responseHeaderNames.add(model.classname);
+            model.oneOf.forEach(type -> responseHeaderNames.add(typeToName(type) + "As" + model.classname));
+            if (!enumClassPrefix && model.isEnum && model.allowableValues != null && getEnumVars(model.allowableValues) != null) {
+                getEnumVars(model.allowableValues).forEach(v -> responseHeaderNames.add((String) v.getEnumName()));
+            }
+        }
+
+        Comparator<ResponseHeaderParser> order = Comparator
+                .comparing((ResponseHeaderParser p) -> p.operation.baseName)
+                .thenComparing(p -> p.operation.path)
+                .thenComparing(p -> p.operation.httpMethod)
+                .thenComparing(p -> p.status)
+                .thenComparing(p -> p.header.baseName);
+        responseHeaderParsers.forEach((stem, parsers) -> {
+            parsers.sort(order);
+            boolean qualify = parsers.stream().map(p -> p.operation.baseName).distinct().count() > 1;
+            for (ResponseHeaderParser parser : parsers) {
+                String group = qualify ? toApiName(parser.operation.baseName) : "";
+                String base = "Parse" + group + stem + "Header";
+                String name = base;
+                int suffix = 2;
+                while (!responseHeaderNames.add(name)) {
+                    name = base + suffix++;
+                }
+                parser.header.vendorExtensions.put("x-go-header-parser", name);
+            }
+        });
+        responseHeaderParsers.clear();
+    }
+
+    @Override
     public OperationsMap postProcessOperationsWithModels(OperationsMap objs, List<ModelMap> allModels) {
         objs = super.postProcessOperationsWithModels(objs, allModels);
         OperationMap operations = objs.getOperations();
         HashMap<String, CodegenModel> modelMaps = ModelMap.toCodegenModelMap(allModels);
         HashMap<String, ArrayList<Integer>> processedModelMaps = new HashMap<>();
 
+        if (!responseHeaderParsers.isEmpty()) {
+            allocateResponseHeaderNames(modelMaps.values());
+        }
         List<CodegenOperation> operationList = operations.getOperation();
+        List<Map<String, String>> imports = objs.getImports();
         for (CodegenOperation op : operationList) {
+            List<Map<String, Object>> jsonHeaders = new ArrayList<>();
+            for (CodegenResponse response : op.responses) {
+                if (response.headers.isEmpty()) {
+                    continue;
+                }
+                // Keep the order of declarations and documentation stable within each response.
+                List<CodegenProperty> headers = new ArrayList<>(response.headers);
+                headers.sort(Comparator.comparing(h -> h.baseName));
+                for (CodegenProperty header : headers) {
+                    if (!header.vendorExtensions.containsKey("x-go-json-response-header")) {
+                        continue;
+                    }
+                    Map<String, Object> jsonHeader = new HashMap<>();
+                    jsonHeader.put("functionName", header.vendorExtensions.get("x-go-header-parser"));
+                    jsonHeader.put("status", response.isDefault ? "default" : response.code);
+                    jsonHeader.put("headerName", escapeText(header.baseName));
+                    jsonHeader.put("headerNameDoc", header.baseName.replace("|", "\\|"));
+                    jsonHeader.put("dataType", responseHeaderDataType(header, imports));
+                    jsonHeader.put("required", header.required);
+                    jsonHeader.put("nullOnly", header.isNull);
+                    jsonHeader.put("nullable", header.isNullable);
+                    jsonHeader.put("statusCondition", responseHeaderStatusCondition(response, op.responses));
+                    jsonHeaders.add(jsonHeader);
+                }
+            }
+            if (!jsonHeaders.isEmpty()) {
+                additionalProperties.put("x-go-has-json-response-header", true);
+                op.vendorExtensions.put("x-go-json-response-headers", jsonHeaders);
+            }
             for (CodegenParameter p : op.allParams) {
                 p.vendorExtensions.put("x-go-example", constructExampleCode(p, modelMaps, processedModelMaps));
             }
@@ -869,6 +1015,37 @@ public class GoClientCodegen extends AbstractGoCodegen {
         }
 
         return objs;
+    }
+
+    private String responseHeaderDataType(CodegenProperty header, List<Map<String, String>> imports) {
+        CodegenProperty item = getMostInnerItems(header);
+        String type = item.dataType;
+        if (item.getRef() != null) {
+            // DefaultGenerator skips models replaced by a schema mapping or a type with an import mapping.
+            String ref = ModelUtils.getSimpleRef(item.getRef());
+            String mapped = typeMapping.getOrDefault(ref, type);
+            type = schemaMapping.getOrDefault(ref, importMapping.containsKey(mapped) ? mapped : type);
+        }
+
+        String pkg = importMapping.getOrDefault(type,
+                "time.Time".equals(type) ? "time" : "*os.File".equals(type) ? "os" : null);
+        if (pkg != null) {
+            imports.add(createMapping("import", pkg));
+        }
+        // Keep the Go slice, map and pointer prefixes when replacing the element type.
+        return type.equals(item.dataType) ? header.dataType : StringUtils.removeEnd(header.dataType, item.dataType) + type;
+    }
+
+    // Exact statuses take precedence over ranges, and default applies only to otherwise undeclared statuses.
+    private String responseHeaderStatusCondition(CodegenResponse response, List<CodegenResponse> responses) {
+        String condition = response.isDefault ? "true" : response.isRange()
+                ? "response.StatusCode / 100 == " + response.code.charAt(0)
+                : "response.StatusCode == " + response.code;
+        for (CodegenResponse other : getMoreSpecificResponses(response, responses)) {
+            condition += other.isRange() ? " && response.StatusCode / 100 != " + other.code.charAt(0)
+                    : " && response.StatusCode != " + other.code;
+        }
+        return condition;
     }
 
     private String constructExampleCode(CodegenParameter codegenParameter, HashMap<String, CodegenModel> modelMaps, HashMap<String, ArrayList<Integer>> processedModelMap) {
