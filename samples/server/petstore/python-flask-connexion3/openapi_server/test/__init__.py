@@ -4,7 +4,8 @@ import unittest
 import connexion
 from connexion.jsonifier import Jsonifier
 
-from openapi_server.encoder import JSONEncoder
+from ..encoder import JSONEncoder
+from ..specification import add_api
 
 
 class _FlaskStyleResponse:
@@ -40,8 +41,8 @@ class BaseTestCase(unittest.TestCase):
     def setUp(self):
         logging.getLogger('connexion.operation').setLevel('ERROR')
         app = connexion.FlaskApp(__name__, specification_dir='../openapi/')
-        app.add_api('openapi.yaml', pythonic_params=True,
-                     jsonifier=Jsonifier(cls=JSONEncoder))
+        add_api(app, pythonic_params=True,
+                 jsonifier=Jsonifier(cls=JSONEncoder))
         self._raw_client_cm = app.test_client()
         self.client = _FlaskStyleTestClient(self._raw_client_cm.__enter__())
 

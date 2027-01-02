@@ -3,9 +3,9 @@ from typing import Dict
 from typing import Tuple
 from typing import Union
 
-from openapi_server.models.api_response import ApiResponse  # noqa: E501
-from openapi_server.models.pet import Pet  # noqa: E501
-from openapi_server import util
+from ..models.api_response import ApiResponse  # noqa: E501
+from ..models.pet import Pet  # noqa: E501
+from .. import util
 
 
 def add_pet(body):  # noqa: E501

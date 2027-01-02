@@ -3,8 +3,8 @@ from typing import Dict
 from typing import Tuple
 from typing import Union
 
-from openapi_server.models.order import Order  # noqa: E501
-from openapi_server import util
+from ..models.order import Order  # noqa: E501
+from .. import util
 
 
 def delete_order(order_id):  # noqa: E501

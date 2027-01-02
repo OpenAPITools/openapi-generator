@@ -5,7 +5,7 @@ import uuid
 
 from werkzeug.http import http_date
 
-from openapi_server.models.base_model import Model
+from .models.base_model import Model
 
 
 class JSONEncoder(json.JSONEncoder):

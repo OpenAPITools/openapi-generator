@@ -3,8 +3,8 @@ from typing import Dict
 from typing import Tuple
 from typing import Union
 
-from openapi_server.models.user import User  # noqa: E501
-from openapi_server import util
+from ..models.user import User  # noqa: E501
+from .. import util
 
 
 def create_user(body):  # noqa: E501

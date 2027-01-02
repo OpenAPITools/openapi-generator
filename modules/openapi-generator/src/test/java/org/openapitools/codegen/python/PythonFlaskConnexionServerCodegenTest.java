@@ -57,6 +57,49 @@ public class PythonFlaskConnexionServerCodegenTest {
     }
 
 
+    @Test(description = "Flask package imports are relative even for nested model and controller packages")
+    public void testRelocatablePackageImports() throws IOException {
+        final PythonFlaskConnexionServerCodegen codegen = new PythonFlaskConnexionServerCodegen();
+        codegen.additionalProperties().put("packageName", "custom_server");
+        codegen.additionalProperties().put("pythonSrcRoot", "generated");
+        codegen.additionalProperties().put("usePythonSrcRootInImports", "true");
+        codegen.additionalProperties().put("controllerPackage", "api.controllers");
+        codegen.additionalProperties().put("modelPackage", "domain.models");
+        final Path root = Paths.get(generateFiles(codegen, "src/test/resources/3_0/python-flask/petstore.yaml"),
+                "generated/custom_server");
+        assertFileContains(root.resolve("__main__.py"), "from . import encoder");
+        assertFileContains(root.resolve("encoder.py"), "from .domain.models.base_model import Model");
+        assertFileContains(root.resolve("domain/models/pet.py"), "from .category import Category", "from ... import util");
+        assertFileContains(root.resolve("api/controllers/pet_controller.py"), "from ...domain.models.pet import Pet");
+        assertFileContains(root.resolve("test/test_pet_controller.py"), "from ..domain.models.pet import Pet");
+        // A standalone consumer of the unmoved specification still sees ordinary, resolvable names.
+        assertFileContains(root.resolve("openapi/openapi.yaml"),
+                "x-openapi-router-controller: generated.custom_server.api.controllers.pet_controller",
+                "x-apikeyInfoFunc: generated.custom_server.api.controllers.security_controller.info_from_api_key");
+    }
+
+    @Test(description = "Only automatically generated routing and security references are relocatable")
+    public void testRelocatableReferencesRespectExplicitOverrides() throws IOException {
+        final PythonFlaskConnexionServerCodegen codegen = new PythonFlaskConnexionServerCodegen();
+        codegen.additionalProperties().put("packageName", "inventory");
+        final Path root = Paths.get(generateFiles(codegen, "src/test/resources/3_0/python-flask/relocatable-controllers.yaml"),
+                "inventory");
+        final Path adapter = root.resolve("specification.py");
+        assertFileContains(adapter,
+                "(\"/basic\", \"get\", \"inventory.controllers.health_controller\")",
+                "(\"/bearer\", \"get\", \"inventory.controllers.health_controller\")",
+                "(\"httpBasic\", \"x-basicInfoFunc\", \"inventory.controllers.security_controller.info_from_httpBasic\")",
+                "(\"httpBearer\", \"x-bearerInfoFunc\", \"inventory.controllers.security_controller.info_from_httpBearer\")");
+        assertFileNotContains(adapter, "\"/external\"", "\"/explicit-same-controller\"",
+                "inventory.controllers.site_handlers", "inventory.controllers.site_auth",
+                "(\"apiKey\",", "(\"oauth\",");
+        assertFileContains(root.resolve("openapi/openapi.yaml"),
+                "x-openapi-router-controller: inventory.controllers.site_handlers",
+                "x-apikeyInfoFunc: inventory.controllers.site_auth.key",
+                "x-tokenInfoFunc: inventory.controllers.site_auth.token",
+                "x-scopeValidateFunc: inventory.controllers.site_auth.scope");
+    }
+
     @Test(description = "UUID model properties require the standard-library UUID import (issue #23897)")
     public void testUuidModelImport() throws IOException {
         final DefaultCodegen codegen = new PythonFlaskConnexionServerCodegen();
@@ -174,8 +217,8 @@ public class PythonFlaskConnexionServerCodegenTest {
         final Path controllerTest = Paths.get(outputPath, "openapi_server/test/test_default_controller.py");
         assertFileExists(controllerTest);
         assertFileContains(controllerTest,
-                "from openapi_server.models.filter import Filter",
-                "from openapi_server.models.trace import Trace",
+                "from ..models.filter import Filter",
+                "from ..models.trace import Trace",
                 // a model-typed query parameter is sent as form/explode wire pairs, not a Filter() repr
                 "query_string = [('name', 'name_example'),",
                 "('filters', [Filter()]),",
@@ -200,8 +243,8 @@ public class PythonFlaskConnexionServerCodegenTest {
         assertFileExists(controller);
         assertFileContains(
                 controller,
-                "from openapi_server.models.header_arg import HeaderArg  # noqa: E501",
-                "from openapi_server import util",
+                "from ..models.header_arg import HeaderArg  # noqa: E501",
+                "from .. import util",
                 // header parameters are read from the request, not passed in by Connexion
                 "def item_event_post(filter_):",
                 "x_json_arg = flask.request.headers.get('X-Json-Arg')",
@@ -347,7 +390,7 @@ public class PythonFlaskConnexionServerCodegenTest {
 
         // Connexion never passes header parameters to the handler, so the handler parses the header itself.
         final Path controller = Paths.get(outputPath, "openapi_server/controllers/default_controller.py");
-        assertFileContains(controller, "from openapi_server import param_parsing",
+        assertFileContains(controller, "from .. import param_parsing",
                 "x_trace = param_parsing.parse_simple_object(x_trace, explode=False, model=Trace)");
         // A header serialized via "content" (JSON) keeps the JSON path and is not parsed by style.
         assertFileContains(controller, "x_meta = json.loads(x_meta)");

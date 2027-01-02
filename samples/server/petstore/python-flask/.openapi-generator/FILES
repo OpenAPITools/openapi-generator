@@ -25,6 +25,7 @@ openapi_server/models/test_enum_with_default.py
 openapi_server/models/test_model.py
 openapi_server/models/user.py
 openapi_server/openapi/openapi.yaml
+openapi_server/specification.py
 openapi_server/test/__init__.py
 openapi_server/typing_utils.py
 openapi_server/util.py

@@ -1,23 +1,28 @@
-name: Python Flask (Connexion 3) Server
+name: Python Flask Server
 
 on:
   push:
     paths:
+      - samples/server/petstore/python-flask/**
       - samples/server/petstore/python-flask-connexion3/**
+      - bin/tests/python-flask-relocation.py
       - .github/workflows/samples-python-flask-connexion3-server.yaml
   pull_request:
     paths:
+      - samples/server/petstore/python-flask/**
       - samples/server/petstore/python-flask-connexion3/**
+      - bin/tests/python-flask-relocation.py
       - .github/workflows/samples-python-flask-connexion3-server.yaml
 jobs:
   build:
-    name: Test Python Flask (Connexion 3) server
+    name: Test Python Flask server
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         sample:
           # servers
+          - samples/server/petstore/python-flask/
           - samples/server/petstore/python-flask-connexion3/
     steps:
       - uses: actions/checkout@v7
@@ -30,6 +35,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install -r test-requirements.txt
-      - name: Test
+      - name: Test relocated package
+        working-directory: ${{ matrix.sample }}
+        run: python -I "$GITHUB_WORKSPACE/bin/tests/python-flask-relocation.py"
+      - name: Run Connexion 3 sample suite
+        if: matrix.sample == 'samples/server/petstore/python-flask-connexion3/'
         working-directory: ${{ matrix.sample }}
         run: pytest
