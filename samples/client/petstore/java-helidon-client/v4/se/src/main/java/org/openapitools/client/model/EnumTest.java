@@ -23,7 +23,6 @@ import org.openapitools.client.model.OuterEnumInteger;
 import org.openapitools.client.model.OuterEnumIntegerDefaultValue;
 import org.openapitools.jackson.nullable.JsonNullable;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import java.util.NoSuchElementException;
 
 
 
@@ -122,7 +121,7 @@ public enum EnumNumberEnum {
 
   private EnumNumberEnum enumNumber;
 
-  private OuterEnum outerEnum;
+  private JsonNullable<OuterEnum> outerEnum = JsonNullable.undefined();
 
   private OuterEnumInteger outerEnumInteger;
 
@@ -214,19 +213,31 @@ public enum EnumNumberEnum {
    * Get outerEnum
    * @return outerEnum
   **/
+  @JsonIgnore
   public OuterEnum getOuterEnum() {
+    return outerEnum.orElse(null);
+  }
+
+  @JsonProperty("outerEnum")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<OuterEnum> getOuterEnum_JsonNullable() {
     return outerEnum;
+  }
+
+  @JsonProperty("outerEnum")
+  public void setOuterEnum_JsonNullable(JsonNullable<OuterEnum> outerEnum) {
+    this.outerEnum = outerEnum == null ? JsonNullable.undefined() : outerEnum;
   }
 
   /**
     * Set outerEnum
   **/
   public void setOuterEnum(OuterEnum outerEnum) {
-    this.outerEnum = outerEnum;
+    this.outerEnum = JsonNullable.of(outerEnum);
   }
 
   public EnumTest outerEnum(OuterEnum outerEnum) {
-    this.outerEnum = outerEnum;
+    this.setOuterEnum(outerEnum);
     return this;
   }
 
@@ -303,7 +314,7 @@ public enum EnumNumberEnum {
     sb.append("    enumStringRequired: ").append(toIndentedString(enumStringRequired)).append("\n");
     sb.append("    enumInteger: ").append(toIndentedString(enumInteger)).append("\n");
     sb.append("    enumNumber: ").append(toIndentedString(enumNumber)).append("\n");
-    sb.append("    outerEnum: ").append(toIndentedString(outerEnum)).append("\n");
+    sb.append("    outerEnum: ").append(toIndentedString(outerEnum.orElse(null))).append("\n");
     sb.append("    outerEnumInteger: ").append(toIndentedString(outerEnumInteger)).append("\n");
     sb.append("    outerEnumDefaultValue: ").append(toIndentedString(outerEnumDefaultValue)).append("\n");
     sb.append("    outerEnumIntegerDefaultValue: ").append(toIndentedString(outerEnumIntegerDefaultValue)).append("\n");

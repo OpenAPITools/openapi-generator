@@ -1,0 +1,99 @@
+openapi: 3.0.3
+info: {title: Nullable client, version: '1'}
+paths:
+  /echo:
+    post:
+      tags: [echo]
+      operationId: echo
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Patch'}
+      responses:
+        '200':
+          description: The request body
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Patch'}
+components:
+  schemas:
+    Patch:
+      type: object
+      properties:
+        nickname: {type: string, nullable: true}
+        birth-date: {type: string, format: date, nullable: true}
+    Role:
+      type: string
+      nullable: true
+      enum: [guest, member]
+    Level:
+      type: integer
+      nullable: true
+      enum: [1, 2]
+    Detail:
+      type: object
+      nullable: true
+      properties:
+        name: {type: string}
+    Profile:
+      type: object
+      required: [id, middleName]
+      properties:
+        id: {type: integer}
+        middleName: {type: string, nullable: true}
+        description: {type: string}
+        display-name: {type: string, nullable: true}
+        active: {type: boolean, nullable: true, default: false}
+        retries: {type: integer, nullable: true, default: 3}
+        score: {type: number, nullable: true}
+        birthday: {type: string, format: date, nullable: true}
+        updated: {type: string, format: date-time, nullable: true}
+        status: {type: string, enum: [in-progress, done], nullable: true}
+        role: {$ref: '#/components/schemas/Role'}
+        level: {$ref: '#/components/schemas/Level'}
+        states:
+          type: array
+          nullable: true
+          items: {type: string, enum: [in-progress, done]}
+        detail: {$ref: '#/components/schemas/Detail'}
+        server-id: {type: string, nullable: true, readOnly: true}
+        password: {type: string, nullable: true, writeOnly: true, format: password}
+        aliases:
+          type: array
+          nullable: true
+          default: [initial]
+          items: {type: string}
+        tags:
+          type: array
+          nullable: true
+          uniqueItems: true
+          items: {type: string}
+        details:
+          type: object
+          nullable: true
+          additionalProperties: {$ref: '#/components/schemas/Detail'}
+        groups:
+          type: array
+          nullable: true
+          items:
+            type: array
+            items: {$ref: '#/components/schemas/Detail'}
+    Base:
+      type: object
+      discriminator: {propertyName: kind}
+      required: [kind]
+      properties:
+        kind: {type: string}
+        inherited: {type: string, nullable: true}
+    Child:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - type: object
+          properties:
+            extra: {type: string, nullable: true}
+    Extensible:
+      type: object
+      properties:
+        nick-name: {type: string, nullable: true}
+      additionalProperties: {type: string}

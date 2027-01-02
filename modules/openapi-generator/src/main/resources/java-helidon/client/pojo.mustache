@@ -25,6 +25,10 @@ import {{rootJavaEEPackage}}.json.bind.annotation.JsonbCreator;
 {{#vendorExtensions.x-class-extra-annotation}}
 {{{.}}}
 {{/vendorExtensions.x-class-extra-annotation}}
+{{#vendorExtensions.x-helidon-nullable-map}}
+@JsonFormat(shape = JsonFormat.Shape.OBJECT)
+@JsonInclude(JsonInclude.Include.NON_NULL)
+{{/vendorExtensions.x-helidon-nullable-map}}
 public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensions.x-implements}}{{#-first}} implements {{{.}}}{{/-first}}{{^-first}}, {{{.}}}{{/-first}}{{/vendorExtensions.x-implements}} {
   {{#vars}}{{#isEnum}}{{^isContainer}}
 {{>enumClass}}{{/isContainer}}{{#isContainer}}{{#mostInnerItems}}
@@ -37,13 +41,41 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
 {{#vendorExtensions.x-field-extra-annotation}}
 {{{.}}}
 {{/vendorExtensions.x-field-extra-annotation}}
+{{#vendorExtensions.x-is-jackson-optional-nullable}}
+  private JsonNullable<{{{datatypeWithEnum}}}> {{name}} = JsonNullable.{{#defaultValue}}of({{{.}}}){{/defaultValue}}{{^defaultValue}}undefined(){{/defaultValue}};
+{{/vendorExtensions.x-is-jackson-optional-nullable}}
+{{^vendorExtensions.x-is-jackson-optional-nullable}}
 {{#isContainer}}
   private {{{datatypeWithEnum}}} {{name}}{{#required}}{{#defaultValue}} = {{{.}}}{{/defaultValue}}{{^defaultValue}} = null{{/defaultValue}}{{/required}}{{^required}} = null{{/required}};
 {{/isContainer}}
 {{^isContainer}}
   private {{{datatypeWithEnum}}} {{name}}{{#defaultValue}} = {{{.}}}{{/defaultValue}};
 {{/isContainer}}
+{{/vendorExtensions.x-is-jackson-optional-nullable}}
   {{/vars}}
+{{#vendorExtensions.x-helidon-nullable-map}}
+
+  @Override
+  @JsonIgnore
+  public boolean isEmpty() {
+    return super.isEmpty();
+  }
+
+  @JsonAnyGetter
+  private Map<String, {{{additionalPropertiesType}}}> additionalProperties() {
+    Map<String, {{{additionalPropertiesType}}}> properties = new java.util.LinkedHashMap<>(this);
+    {{#vars}}
+    properties.remove("{{{vendorExtensions.x-helidon-json-name}}}");
+    {{/vars}}
+    return properties;
+  }
+
+  @JsonAnySetter
+  private void putAdditionalProperty(String key, {{{additionalPropertiesType}}} value) {
+    put(key, value);
+  }
+
+{{/vendorExtensions.x-helidon-nullable-map}}
 {{#vendorExtensions.x-has-readonly-properties}}{{#jsonb}}
   public {{classname}}() {
   }
@@ -84,45 +116,78 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
 {{#vendorExtensions.x-extra-annotation}}
   {{{vendorExtensions.x-extra-annotation}}}
 {{/vendorExtensions.x-extra-annotation}}
-  {{#withXml}}{{#isEnum}}{{^isArray}}{{^isMap}}public {{dataType}} {{getter}}() {
-    if ({{name}} == null) {
-      return null;
-    }
-    return {{name}}.value();
-  }{{/isMap}}{{/isArray}}{{/isEnum}}{{/withXml}}{{^withXml}}{{#isEnum}}{{^isArray}}{{^isMap}}public {{datatypeWithEnum}} {{getter}}() {
-    return {{name}};
-  }{{/isMap}}{{/isArray}}{{/isEnum}}{{/withXml}}{{#isEnum}}{{#isArray}}public {{{datatypeWithEnum}}} {{getter}}() {
-    return {{name}};
-  }{{/isArray}}{{/isEnum}}{{#isEnum}}{{#isMap}}public {{{datatypeWithEnum}}} {{getter}}() {
-    return {{name}};
-  }{{/isMap}}{{/isEnum}}{{^isEnum}}public {{{datatypeWithEnum}}} {{getter}}() {
-    return {{name}};
-  }{{/isEnum}}
+{{#vendorExtensions.x-is-jackson-optional-nullable}}
+  @JsonIgnore
+{{/vendorExtensions.x-is-jackson-optional-nullable}}
+{{^vendorExtensions.x-is-jackson-optional-nullable}}
+{{#vendorExtensions.x-helidon-json-name}}
+  @JsonProperty("{{{.}}}")
+{{#required}}
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+{{/required}}
+{{/vendorExtensions.x-helidon-json-name}}
+{{/vendorExtensions.x-is-jackson-optional-nullable}}
+{{#vendorExtensions.x-helidon-xml-enum}}
+  public {{{dataType}}} {{getter}}() {
+    {{{datatypeWithEnum}}} value = this.{{name}}{{#vendorExtensions.x-is-jackson-optional-nullable}}.orElse(null){{/vendorExtensions.x-is-jackson-optional-nullable}};
+    return value == null ? null : value.value();
+  }
+{{/vendorExtensions.x-helidon-xml-enum}}
+{{^vendorExtensions.x-helidon-xml-enum}}
+  public {{{datatypeWithEnum}}} {{getter}}() {
+    return {{name}}{{#vendorExtensions.x-is-jackson-optional-nullable}}.orElse(null){{/vendorExtensions.x-is-jackson-optional-nullable}};
+  }
+{{/vendorExtensions.x-helidon-xml-enum}}
 
+{{#vendorExtensions.x-is-jackson-optional-nullable}}
+  @JsonProperty("{{{vendorExtensions.x-helidon-json-name}}}")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<{{{datatypeWithEnum}}}> {{getter}}_JsonNullable() {
+    return {{name}};
+  }
+
+  @JsonProperty("{{{vendorExtensions.x-helidon-json-name}}}")
+  {{#isReadOnly}}private{{/isReadOnly}}{{^isReadOnly}}public{{/isReadOnly}} void {{setter}}_JsonNullable(JsonNullable<{{{datatypeWithEnum}}}> {{name}}) {
+    this.{{name}} = {{name}} == null ? JsonNullable.undefined() : {{name}};
+  }
+
+{{/vendorExtensions.x-is-jackson-optional-nullable}}
   {{^isReadOnly}}
   /**
     * Set {{name}}
   **/
   {{#vendorExtensions.x-setter-extra-annotation}}  {{{vendorExtensions.x-setter-extra-annotation}}}
   {{/vendorExtensions.x-setter-extra-annotation}}public void {{setter}}({{{datatypeWithEnum}}} {{name}}) {
+    {{#vendorExtensions.x-is-jackson-optional-nullable}}
+    this.{{name}} = JsonNullable.of({{name}});
+    {{/vendorExtensions.x-is-jackson-optional-nullable}}
+    {{^vendorExtensions.x-is-jackson-optional-nullable}}
     this.{{name}} = {{name}};
+    {{/vendorExtensions.x-is-jackson-optional-nullable}}
   }
 
   public {{classname}} {{name}}({{{datatypeWithEnum}}} {{name}}) {
+    {{#vendorExtensions.x-is-jackson-optional-nullable}}
+    this.{{setter}}({{name}});
+    {{/vendorExtensions.x-is-jackson-optional-nullable}}
+    {{^vendorExtensions.x-is-jackson-optional-nullable}}
     this.{{name}} = {{name}};
+    {{/vendorExtensions.x-is-jackson-optional-nullable}}
     return this;
   }
   {{#isArray}}
 
   public {{classname}} add{{nameInPascalCase}}Item({{{items.datatypeWithEnum}}} {{name}}Item) {
-    this.{{name}}.add({{name}}Item);
+{{>initNullableContainer}}
+    this.{{name}}{{#vendorExtensions.x-is-jackson-optional-nullable}}.get(){{/vendorExtensions.x-is-jackson-optional-nullable}}.add({{name}}Item);
     return this;
   }
   {{/isArray}}
   {{#isMap}}
 
   public {{classname}} put{{nameInPascalCase}}Item(String key, {{{items.datatypeWithEnum}}} {{name}}Item) {
-    this.{{name}}.put(key, {{name}}Item);
+{{>initNullableContainer}}
+    this.{{name}}{{#vendorExtensions.x-is-jackson-optional-nullable}}.get(){{/vendorExtensions.x-is-jackson-optional-nullable}}.put(key, {{name}}Item);
     return this;
   }
   {{/isMap}}
@@ -138,7 +203,7 @@ public class {{classname}} {{#parent}}extends {{{.}}}{{/parent}}{{#vendorExtensi
     StringBuilder sb = new StringBuilder();
     sb.append("class {{classname}} {\n");
     {{#parent}}sb.append("    ").append(toIndentedString(super.toString())).append("\n");{{/parent}}
-    {{#vars}}sb.append("    {{name}}: ").append({{#isPassword}}"*"{{/isPassword}}{{^isPassword}}toIndentedString({{name}}){{/isPassword}}).append("\n");
+    {{#vars}}sb.append("    {{name}}: ").append({{#isPassword}}"*"{{/isPassword}}{{^isPassword}}toIndentedString({{name}}{{#vendorExtensions.x-is-jackson-optional-nullable}}.orElse(null){{/vendorExtensions.x-is-jackson-optional-nullable}}){{/isPassword}}).append("\n");
     {{/vars}}sb.append("}");
     return sb.toString();
   }

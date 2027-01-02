@@ -5,12 +5,13 @@ package {{invokerPackage}};
 import {{rootJavaEEPackage}}.json.bind.JsonbConfig;
 {{/jsonb}}
 {{#jackson}}import com.fasterxml.jackson.databind.ObjectMapper;
-{{/jackson}}
 {{#openApiNullable}}
-{{#jackson}}
+import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.module.paramnames.ParameterNamesModule;
 import org.openapitools.jackson.nullable.JsonNullableModule;
-{{/jackson}}
 {{/openApiNullable}}
+{{/jackson}}
 
 import io.helidon.config.Config;
 {{#jsonb}}
@@ -247,6 +248,10 @@ public class ApiClient {
     {{#jackson}}
     /**
      * Stores the Jackson {@code ObjectMapper} the builder uses in preparing the {@code WebClient}.
+     {{#openApiNullable}}
+     * The default web client builder registers {@link JsonNullableModule} on a copy of the mapper.
+     * Call this before {@link #webClientBuilder()} creates the default builder.
+     {{/openApiNullable}}
      *
      * @param objectMapper the Jackson object mapper to use in all API invocations via the built {@code ApiClient}
      * @return the updated builder
@@ -269,9 +274,20 @@ public class ApiClient {
       {{/x-helidon-v3}}
       {{/jsonb}}
       {{#jackson}}
+      {{#openApiNullable}}
+      // Keep the Helidon 3 and 4 JacksonSupport defaults, or the application's mapper configuration.
+      ObjectMapper mapper = objectMapper == null
+              ? new ObjectMapper().registerModule(new ParameterNamesModule())
+                                  .registerModule(new Jdk8Module())
+                                  .registerModule(new JavaTimeModule())
+              : objectMapper.copy();
+      defaultWebClientBuilder.addMediaSupport(JacksonSupport.create(mapper.registerModule(new JsonNullableModule())));
+      {{/openApiNullable}}
+      {{^openApiNullable}}
       defaultWebClientBuilder.addMediaSupport(objectMapper == null
                 ? JacksonSupport.create({{^x-helidon-v3}}clientConfig(){{/x-helidon-v3}})
                 : JacksonSupport.create(objectMapper));
+      {{/openApiNullable}}
       {{/jackson}}
       return defaultWebClientBuilder;
     }

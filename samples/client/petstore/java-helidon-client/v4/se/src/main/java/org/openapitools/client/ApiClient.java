@@ -13,6 +13,9 @@
 package org.openapitools.client;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jdk8.Jdk8Module;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
+import com.fasterxml.jackson.module.paramnames.ParameterNamesModule;
 import org.openapitools.jackson.nullable.JsonNullableModule;
 
 import io.helidon.config.Config;
@@ -213,6 +216,8 @@ public class ApiClient {
 
     /**
      * Stores the Jackson {@code ObjectMapper} the builder uses in preparing the {@code WebClient}.
+     * The default web client builder registers {@link JsonNullableModule} on a copy of the mapper.
+     * Call this before {@link #webClientBuilder()} creates the default builder.
      *
      * @param objectMapper the Jackson object mapper to use in all API invocations via the built {@code ApiClient}
      * @return the updated builder
@@ -226,9 +231,13 @@ public class ApiClient {
       WebClientConfig.Builder defaultWebClientBuilder = WebClient.builder()
                   .baseUri("http://petstore.swagger.io:80/v2")
                   .config(clientConfig());
-      defaultWebClientBuilder.addMediaSupport(objectMapper == null
-                ? JacksonSupport.create(clientConfig())
-                : JacksonSupport.create(objectMapper));
+      // Keep the Helidon 3 and 4 JacksonSupport defaults, or the application's mapper configuration.
+      ObjectMapper mapper = objectMapper == null
+              ? new ObjectMapper().registerModule(new ParameterNamesModule())
+                                  .registerModule(new Jdk8Module())
+                                  .registerModule(new JavaTimeModule())
+              : objectMapper.copy();
+      defaultWebClientBuilder.addMediaSupport(JacksonSupport.create(mapper.registerModule(new JsonNullableModule())));
       return defaultWebClientBuilder;
     }
 

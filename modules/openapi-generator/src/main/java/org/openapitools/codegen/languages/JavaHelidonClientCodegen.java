@@ -23,6 +23,7 @@ import io.swagger.v3.oas.models.servers.Server;
 import lombok.Getter;
 import lombok.Setter;
 import org.apache.commons.lang3.BooleanUtils;
+import org.apache.commons.text.StringEscapeUtils;
 import org.openapitools.codegen.*;
 import org.openapitools.codegen.meta.GeneratorMetadata;
 import org.openapitools.codegen.meta.Stability;
@@ -51,6 +52,7 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
     private static final String X_HELIDON_REQUIRED_IMPL_IMPORTS = "x-helidon-requiredImplImports";
     private static final String X_HELIDON_IMPL_IMPORTS = "x-helidon-implImports";
     private static final String X_CLIENT_STYLE_V3 = "x-helidon-client-style-v3";
+    private static final String X_JSON_ENUM_VALUE = "x-helidon-json-enum-value";
     public static final String CONFIG_KEY = "configKey";
 
     @Setter protected String configKey = null;
@@ -115,6 +117,9 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
         setSerializationLibrary(SERIALIZATION_LIBRARY_JACKSON);     // default
 
         removeUnusedOptions();
+        cliOptions.stream().filter(option -> OPENAPI_NULLABLE.equals(option.getOpt())).findFirst()
+                .ifPresent(option -> option.setDescription("Use JsonNullable for optional nullable properties with Jackson "
+                        + "in Helidon MP and SE. Ignored with JSON-B."));
 
         // Ensure the OAS 3.x discriminator mappings include any descendent schemas that allOf
         // inherit from self, any oneOf schemas, any anyOf schemas, any x-discriminator-values,
@@ -341,6 +346,10 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
     public void postProcessModelProperty(CodegenModel model, CodegenProperty property) {
         super.postProcessModelProperty(model, property);
 
+        if (withXml && property.isEnum && !property.isContainer) {
+            property.vendorExtensions.put("x-helidon-xml-enum", true);
+        }
+
         if (!BooleanUtils.toBoolean(model.isEnum)
                 && additionalProperties.containsKey(SERIALIZATION_LIBRARY_JACKSON)) {
             model.imports.add("JsonProperty");
@@ -395,32 +404,42 @@ public class JavaHelidonClientCodegen extends JavaHelidonCommonCodegen {
             List<Map<String, String>> imports = objs.getImports();
             for (ModelMap mo : models) {
                 CodegenModel cm = mo.getModel();
-                boolean addImports = false;
+                boolean hasNullable = false;
+                boolean nullableMap = cm.isMap && cm.parent != null && cm.additionalPropertiesType != null
+                        && Boolean.TRUE.equals(cm.vendorExtensions.get("x-jackson-optional-nullable-helpers"));
+                if (openApiNullable && cm.isEnum && cm.isNullable && !cm.isString) {
+                    // @JsonValue on toString() would quote numeric and boolean enum values.
+                    cm.vendorExtensions.put(X_JSON_ENUM_VALUE, true);
+                }
 
                 for (CodegenProperty var : cm.vars) {
-                    if (this.openApiNullable) {
-                        boolean isOptionalNullable = Boolean.FALSE.equals(var.required) && Boolean.TRUE.equals(var.isNullable);
-                        // only add JsonNullable and related imports to optional and nullable values
-                        addImports |= isOptionalNullable;
-                        var.getVendorExtensions().put(X_IS_JACKSON_OPTIONAL_NULLABLE, isOptionalNullable);
+                    hasNullable = isAddNullableImports(cm, hasNullable, var);
+                    if (openApiNullable && (var.isNullable || nullableMap)) {
+                        var.vendorExtensions.put("x-helidon-json-name", StringEscapeUtils.escapeJava(var.baseName));
+                    }
+                    if (var.isEnum && Boolean.TRUE.equals(var.vendorExtensions.get(X_IS_JACKSON_OPTIONAL_NULLABLE))) {
+                        // An inline enum in a container is rendered in the context of its innermost item.
+                        CodegenProperty enumProperty = var.mostInnerItems != null ? var.mostInnerItems : var;
+                        enumProperty.vendorExtensions.put(X_JSON_ENUM_VALUE, true);
                     }
 
                     if (Boolean.TRUE.equals(var.getVendorExtensions().get(X_ENUM_AS_STRING))) {
                         handleEnumAsString(var, cm, imports);
                     }
-
                 }
 
-                if (addImports) {
-                    Map<String, String> imports2Classnames = new HashMap<>();
-                    imports2Classnames.put("NoSuchElementException", "java.util.NoSuchElementException");
-                    imports2Classnames.put("JsonIgnore", "com.fasterxml.jackson.annotation.JsonIgnore");
-                    for (Map.Entry<String, String> entry : imports2Classnames.entrySet()) {
-                        cm.imports.add(entry.getKey());
-                        Map<String, String> importsItem = new HashMap<>();
-                        importsItem.put("import", entry.getValue());
-                        imports.add(importsItem);
+                if (hasNullable) {
+                    Map<String, String> nullableImports = new TreeMap<>();
+                    nullableImports.put("JsonIgnore", importMapping.get("JsonIgnore"));
+                    if (nullableMap) {
+                        // Jackson's default Map binding bypasses the declared properties entirely.
+                        cm.vendorExtensions.put("x-helidon-nullable-map", true);
+                        nullableImports.put("JsonAnyGetter", "com.fasterxml.jackson.annotation.JsonAnyGetter");
+                        nullableImports.put("JsonAnySetter", "com.fasterxml.jackson.annotation.JsonAnySetter");
+                        nullableImports.put("JsonFormat", "com.fasterxml.jackson.annotation.JsonFormat");
                     }
+                    nullableImports.keySet().removeAll(cm.imports);
+                    addImports(imports, cm, nullableImports);
                 }
             }
         }

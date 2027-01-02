@@ -11,6 +11,9 @@ import com.fasterxml.jackson.annotation.JsonValue;
   {{{name}}}({{{value}}}){{^-last}},
   {{/-last}}{{#-last}};{{/-last}}{{/enumVars}}{{/allowableValues}}
 
+{{#vendorExtensions.x-helidon-json-enum-value}}
+  @JsonValue
+{{/vendorExtensions.x-helidon-json-enum-value}}
   private {{{dataType}}} value;
 
   {{{datatypeWithEnum}}}{{^datatypeWithEnum}}{{{classname}}}{{/datatypeWithEnum}}({{{dataType}}} value) {
@@ -19,7 +22,9 @@ import com.fasterxml.jackson.annotation.JsonValue;
 
   @Override
 {{#jackson}}
+{{^vendorExtensions.x-helidon-json-enum-value}}
   @JsonValue
+{{/vendorExtensions.x-helidon-json-enum-value}}
 {{/jackson}}
   public String toString() {
     return String.valueOf(value);

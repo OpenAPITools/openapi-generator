@@ -49,6 +49,12 @@
             <artifactId>jackson-databind-nullable</artifactId>
             <version>${version.jackson.databind.nullable}</version>
         </dependency>
+{{#jsr310}}
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+        </dependency>
+{{/jsr310}}
 {{/openApiNullable}}
 {{#jackson}}
         <dependency>

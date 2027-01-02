@@ -19,7 +19,6 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.annotation.JsonValue;
 import org.openapitools.jackson.nullable.JsonNullable;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import java.util.NoSuchElementException;
 
 
 
@@ -29,25 +28,37 @@ import java.util.NoSuchElementException;
 
 public class HealthCheckResult  {
   
-  private String nullableMessage;
+  private JsonNullable<String> nullableMessage = JsonNullable.undefined();
 
  /**
    * Get nullableMessage
    * @return nullableMessage
   **/
+  @JsonIgnore
   public String getNullableMessage() {
+    return nullableMessage.orElse(null);
+  }
+
+  @JsonProperty("NullableMessage")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<String> getNullableMessage_JsonNullable() {
     return nullableMessage;
+  }
+
+  @JsonProperty("NullableMessage")
+  public void setNullableMessage_JsonNullable(JsonNullable<String> nullableMessage) {
+    this.nullableMessage = nullableMessage == null ? JsonNullable.undefined() : nullableMessage;
   }
 
   /**
     * Set nullableMessage
   **/
   public void setNullableMessage(String nullableMessage) {
-    this.nullableMessage = nullableMessage;
+    this.nullableMessage = JsonNullable.of(nullableMessage);
   }
 
   public HealthCheckResult nullableMessage(String nullableMessage) {
-    this.nullableMessage = nullableMessage;
+    this.setNullableMessage(nullableMessage);
     return this;
   }
 
@@ -60,7 +71,7 @@ public class HealthCheckResult  {
     StringBuilder sb = new StringBuilder();
     sb.append("class HealthCheckResult {\n");
     
-    sb.append("    nullableMessage: ").append(toIndentedString(nullableMessage)).append("\n");
+    sb.append("    nullableMessage: ").append(toIndentedString(nullableMessage.orElse(null))).append("\n");
     sb.append("}");
     return sb.toString();
   }

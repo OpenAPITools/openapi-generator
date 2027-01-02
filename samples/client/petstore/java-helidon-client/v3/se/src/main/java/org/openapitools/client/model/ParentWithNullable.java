@@ -22,7 +22,6 @@ import com.fasterxml.jackson.annotation.JsonTypeName;
 import com.fasterxml.jackson.annotation.JsonValue;
 import org.openapitools.jackson.nullable.JsonNullable;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import java.util.NoSuchElementException;
 
 
 
@@ -52,7 +51,7 @@ public enum TypeEnum {
 
   private TypeEnum type;
 
-  private String nullableProperty;
+  private JsonNullable<String> nullableProperty = JsonNullable.undefined();
 
  /**
    * Get type
@@ -78,19 +77,31 @@ public enum TypeEnum {
    * Get nullableProperty
    * @return nullableProperty
   **/
+  @JsonIgnore
   public String getNullableProperty() {
+    return nullableProperty.orElse(null);
+  }
+
+  @JsonProperty("nullableProperty")
+  @JsonInclude(JsonInclude.Include.ALWAYS)
+  public JsonNullable<String> getNullableProperty_JsonNullable() {
     return nullableProperty;
+  }
+
+  @JsonProperty("nullableProperty")
+  public void setNullableProperty_JsonNullable(JsonNullable<String> nullableProperty) {
+    this.nullableProperty = nullableProperty == null ? JsonNullable.undefined() : nullableProperty;
   }
 
   /**
     * Set nullableProperty
   **/
   public void setNullableProperty(String nullableProperty) {
-    this.nullableProperty = nullableProperty;
+    this.nullableProperty = JsonNullable.of(nullableProperty);
   }
 
   public ParentWithNullable nullableProperty(String nullableProperty) {
-    this.nullableProperty = nullableProperty;
+    this.setNullableProperty(nullableProperty);
     return this;
   }
 
@@ -104,7 +115,7 @@ public enum TypeEnum {
     sb.append("class ParentWithNullable {\n");
     
     sb.append("    type: ").append(toIndentedString(type)).append("\n");
-    sb.append("    nullableProperty: ").append(toIndentedString(nullableProperty)).append("\n");
+    sb.append("    nullableProperty: ").append(toIndentedString(nullableProperty.orElse(null))).append("\n");
     sb.append("}");
     return sb.toString();
   }
