@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: Request bodies with media types other than JSON
+  version: 1.0.0
+paths:
+  /image:
+    post:
+      operationId: sendImage
+      requestBody:
+        content:
+          image/png:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: ok
+  /any-image:
+    post:
+      operationId: sendAnyImage
+      requestBody:
+        content:
+          image/*:
+            schema:
+              type: string
+              format: binary
+      responses:
+        '204':
+          description: ok
+  /table:
+    post:
+      operationId: sendTable
+      requestBody:
+        content:
+          text/csv:
+            schema:
+              type: string
+      responses:
+        '204':
+          description: ok
+  /pet:
+    post:
+      operationId: sendPet
+      requestBody:
+        content:
+          application/xml:
+            schema:
+              $ref: '#/components/schemas/Pet'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Pet'
+      responses:
+        '204':
+          description: ok
+components:
+  schemas:
+    Pet:
+      type: object
+      properties:
+        name:
+          type: string

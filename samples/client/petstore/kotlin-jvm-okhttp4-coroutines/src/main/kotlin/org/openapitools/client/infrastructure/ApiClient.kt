@@ -309,7 +309,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                         .toRequestBody((mediaType ?: JSON_MEDIA_TYPE).toMediaTypeOrNull())
                 }
             content == null -> EMPTY_REQUEST
-            mediaType == XML_MEDIA_TYPE -> throw UnsupportedOperationException("xml not currently supported.")
+            mediaType == XML_MEDIA_TYPE && content !is CharSequence -> throw UnsupportedOperationException("xml not currently supported.")
             mediaType.startsWith("text/") -> {
                 val textualContent = when (content) {
                     is Char, is CharSequence -> content.toString()
@@ -319,7 +319,7 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                 }
                 textualContent.toRequestBody(mediaType.toMediaTypeOrNull())
             }
-            // TODO: this should be extended with other serializers
+            content is CharSequence -> content.toString().toRequestBody(mediaType.toMediaTypeOrNull())
             else -> throw UnsupportedOperationException("requestBody currently only supports JSON body, text body, byte body and File body.")
         }
 
@@ -449,9 +449,13 @@ open class ApiClient(val baseUrl: String, val client: Call.Factory = defaultClie
                 }
             }.build()
 
-        // take content-type/accept from spec or set to default (application/json) if not defined
+        // take content-type/accept from spec or set to default (application/json, or the type of the file) if not defined
         if (requestConfig.body != null && requestConfig.headers[CONTENT_TYPE].isNullOrEmpty()) {
-            requestConfig.headers[CONTENT_TYPE] = JSON_MEDIA_TYPE
+            requestConfig.headers[CONTENT_TYPE] = when (val body: Any? = requestConfig.body) {
+                is File -> guessContentTypeFromFile(body)
+                is ByteArray -> OCTET_MEDIA_TYPE
+                else -> JSON_MEDIA_TYPE
+            }
         }
         if (requestConfig.headers[ACCEPT].isNullOrEmpty()) {
             requestConfig.headers[ACCEPT] = JSON_MEDIA_TYPE
