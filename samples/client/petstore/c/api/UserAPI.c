@@ -104,30 +104,25 @@ UserAPI_createUsersWithArrayInput(apiClient_t *apiClient, list_t *body)
 
     // Body Param
     //notstring
-    cJSON *localVar_body = NULL;
     cJSON *localVarItemJSON_body = NULL;
-    cJSON *localVarSingleItemJSON_body = NULL;
     if (body != NULL)
     {
-        localVarItemJSON_body = cJSON_CreateObject();
-        localVarSingleItemJSON_body = cJSON_AddArrayToObject(localVarItemJSON_body, "body");
-        if (localVarSingleItemJSON_body == NULL)
-        {
-            // nonprimitive container
-
-            goto end;
-        }
-    }
-
-    listEntry_t *bodyBodyListEntry;
-    list_ForEach(bodyBodyListEntry, body)
-    {
-        localVar_body = user_convertToJSON(bodyBodyListEntry->data);
-        if(localVar_body == NULL)
+        localVarItemJSON_body = cJSON_CreateArray();
+        if (localVarItemJSON_body == NULL)
         {
             goto end;
         }
-        cJSON_AddItemToArray(localVarSingleItemJSON_body, localVar_body);
+
+        listEntry_t *bodyBodyListEntry;
+        list_ForEach(bodyBodyListEntry, body)
+        {
+            cJSON *localVar_body = user_convertToJSON(bodyBodyListEntry->data);
+            if (localVar_body == NULL)
+            {
+                goto end;
+            }
+            cJSON_AddItemToArray(localVarItemJSON_body, localVar_body);
+        }
         localVarBodyParameters = cJSON_Print(localVarItemJSON_body);
         localVarBodyLength = strlen(localVarBodyParameters);
     }
@@ -162,14 +157,6 @@ end:
     if (localVarItemJSON_body) {
         cJSON_Delete(localVarItemJSON_body);
         localVarItemJSON_body = NULL;
-    }
-    if (localVarSingleItemJSON_body) {
-        cJSON_Delete(localVarSingleItemJSON_body);
-        localVarSingleItemJSON_body = NULL;
-    }
-    if (localVar_body) {
-        cJSON_Delete(localVar_body);
-        localVar_body = NULL;
     }
     free(localVarBodyParameters);
 
@@ -200,30 +187,25 @@ UserAPI_createUsersWithListInput(apiClient_t *apiClient, list_t *body)
 
     // Body Param
     //notstring
-    cJSON *localVar_body = NULL;
     cJSON *localVarItemJSON_body = NULL;
-    cJSON *localVarSingleItemJSON_body = NULL;
     if (body != NULL)
     {
-        localVarItemJSON_body = cJSON_CreateObject();
-        localVarSingleItemJSON_body = cJSON_AddArrayToObject(localVarItemJSON_body, "body");
-        if (localVarSingleItemJSON_body == NULL)
-        {
-            // nonprimitive container
-
-            goto end;
-        }
-    }
-
-    listEntry_t *bodyBodyListEntry;
-    list_ForEach(bodyBodyListEntry, body)
-    {
-        localVar_body = user_convertToJSON(bodyBodyListEntry->data);
-        if(localVar_body == NULL)
+        localVarItemJSON_body = cJSON_CreateArray();
+        if (localVarItemJSON_body == NULL)
         {
             goto end;
         }
-        cJSON_AddItemToArray(localVarSingleItemJSON_body, localVar_body);
+
+        listEntry_t *bodyBodyListEntry;
+        list_ForEach(bodyBodyListEntry, body)
+        {
+            cJSON *localVar_body = user_convertToJSON(bodyBodyListEntry->data);
+            if (localVar_body == NULL)
+            {
+                goto end;
+            }
+            cJSON_AddItemToArray(localVarItemJSON_body, localVar_body);
+        }
         localVarBodyParameters = cJSON_Print(localVarItemJSON_body);
         localVarBodyLength = strlen(localVarBodyParameters);
     }
@@ -258,14 +240,6 @@ end:
     if (localVarItemJSON_body) {
         cJSON_Delete(localVarItemJSON_body);
         localVarItemJSON_body = NULL;
-    }
-    if (localVarSingleItemJSON_body) {
-        cJSON_Delete(localVarSingleItemJSON_body);
-        localVarSingleItemJSON_body = NULL;
-    }
-    if (localVar_body) {
-        cJSON_Delete(localVar_body);
-        localVar_body = NULL;
     }
     free(localVarBodyParameters);
 
