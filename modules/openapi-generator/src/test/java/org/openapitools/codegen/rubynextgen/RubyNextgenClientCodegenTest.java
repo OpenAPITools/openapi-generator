@@ -398,6 +398,15 @@ public class RubyNextgenClientCodegenTest {
     }
 
     @Test
+    public void testNumericGemVersionIsConvertedToString() {
+        RubyNextgenClientCodegen gen = new RubyNextgenClientCodegen();
+        gen.additionalProperties().put("gemVersion", 0);
+        gen.processOpts();
+
+        assertEquals(gen.additionalProperties().get("gemVersion"), "0");
+    }
+
+    @Test
     public void testApiNamespaceOption() {
         RubyNextgenClientCodegen gen = new RubyNextgenClientCodegen();
         gen.additionalProperties().put(org.openapitools.codegen.CodegenConstants.GEM_NAME, "petstore");

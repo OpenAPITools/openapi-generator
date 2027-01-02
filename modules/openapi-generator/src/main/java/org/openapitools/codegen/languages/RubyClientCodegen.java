@@ -225,11 +225,9 @@ public class RubyClientCodegen extends AbstractRubyCodegen {
         additionalProperties.put(CodegenConstants.MODULE_NAME, moduleName);
 
         if (additionalProperties.containsKey(GEM_VERSION)) {
-            setGemVersion((String) additionalProperties.get(GEM_VERSION));
-        } else {
-            // not set, pass the default value to template
-            additionalProperties.put(GEM_VERSION, gemVersion);
+            setGemVersion(Objects.toString(additionalProperties.get(GEM_VERSION), null));
         }
+        additionalProperties.put(GEM_VERSION, gemVersion);
 
         if (additionalProperties.containsKey(GEM_LICENSE)) {
             setGemLicense((String) additionalProperties.get(GEM_LICENSE));

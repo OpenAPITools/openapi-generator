@@ -126,6 +126,15 @@ public class RubyClientCodegenTest {
     }
 
     @Test
+    public void testNumericGemVersionIsConvertedToString() {
+        final RubyClientCodegen codegen = new RubyClientCodegen();
+        codegen.additionalProperties().put(RubyClientCodegen.GEM_VERSION, 0);
+        codegen.processOpts();
+
+        Assert.assertEquals(codegen.additionalProperties().get(RubyClientCodegen.GEM_VERSION), "0");
+    }
+
+    @Test
     public void testSettersForConfigValues() {
         final RubyClientCodegen codegen = new RubyClientCodegen();
         codegen.setHideGenerationTimestamp(false);
