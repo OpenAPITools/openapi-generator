@@ -1,0 +1,4 @@
+{{! Builders need the type without constraints, including any nested type arguments.
+}}{{#isContainer}}{{#hasItems}}{{{baseType}}}<{{#isMap}}String, {{/isMap}}{{#items}}{{>unvalidatedType}}{{/items}}>{{/hasItems}}{{!
+}}{{^hasItems}}{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}{{/hasItems}}{{/isContainer}}{{!
+}}{{^isContainer}}{{{datatypeWithEnum}}}{{/isContainer}}

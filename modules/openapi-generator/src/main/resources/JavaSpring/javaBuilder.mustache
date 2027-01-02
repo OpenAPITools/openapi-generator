@@ -30,7 +30,7 @@
       return this;
     }
     {{#openApiNullable}}{{#isNullable}}
-    public {{classname}}.Builder {{name}}(JsonNullable<{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}> {{name}}) {
+    public {{classname}}.Builder {{name}}(JsonNullable<{{>unvalidatedType}}> {{name}}) {
       this.instance.{{name}} = {{name}};
       return this;
     }
@@ -43,7 +43,7 @@
       return this;
     }
     {{#openApiNullable}}{{#isNullable}}
-    public {{classname}}.Builder {{name}}(JsonNullable<{{#removeAnnotations}}{{{datatypeWithEnum}}}{{/removeAnnotations}}> {{name}}) {
+    public {{classname}}.Builder {{name}}(JsonNullable<{{>unvalidatedType}}> {{name}}) {
       this.instance.{{setter}}({{name}});
       return this;
     }

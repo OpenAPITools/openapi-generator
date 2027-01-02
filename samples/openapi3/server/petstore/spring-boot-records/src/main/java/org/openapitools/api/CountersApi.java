@@ -69,7 +69,7 @@ public interface CountersApi {
         getRequest().ifPresent(request -> {
             for (MediaType mediaType: MediaType.parseMediaTypes(request.getHeader("Accept"))) {
                 if (mediaType.isCompatibleWith(MediaType.valueOf("application/json"))) {
-                    String exampleString = "{ \"id\" : \"id\" }";
+                    String exampleString = "{ \"id\" : \"id\", \"groups\" : [ [ \"1234567890\" ] ] }";
                     ApiUtil.setExampleResponse(request, "application/json", exampleString);
                     break;
                 }

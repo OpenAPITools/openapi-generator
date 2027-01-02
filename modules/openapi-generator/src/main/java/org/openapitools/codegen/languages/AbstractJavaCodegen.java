@@ -1928,16 +1928,17 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
      * @return a String with the concatened annotations, or empty if none
      */
     protected String getExtraListAnnotation(Schema<?> items) {
-        List<String> customAnnotations = getObjectAsStringList(VendorExtension.X_FIELD_EXTRA_ANNOTATION.getValue(items.getExtensions()));
+        return getExtraListAnnotation(Boolean.TRUE.equals(items.getNullable()), items.getExtensions());
+    }
+
+    protected String getExtraListAnnotation(boolean nullable, Map<String, Object> extensions) {
+        List<String> customAnnotations = getObjectAsStringList(VendorExtension.X_FIELD_EXTRA_ANNOTATION.getValue(extensions));
         if (!additionalItemsAnnotations.isEmpty() || !customAnnotations.isEmpty()) {
             Set<String> annotations = new LinkedHashSet<>(additionalItemsAnnotations);
-            if (items.getNullable() != null) {
-                if (items.getNullable() && itemsNotNullByDefault) {
-                    // remove the global @NotNull annotation if nullable: true
-                    // Caveat: does not work for space separated annotations. Use a list instead.
-                    annotations.remove("@NotNull");
-                    annotations.remove("@" + additionalProperties.get(JAVAX_PACKAGE)+".validation.constraints.NotNull");
-                }
+            if (nullable && itemsNotNullByDefault) {
+                // Remove the global @NotNull before adding explicitly requested annotations.
+                annotations.remove("@NotNull");
+                annotations.remove("@" + additionalProperties.get(JAVAX_PACKAGE) + ".validation.constraints.NotNull");
             }
             annotations.addAll(customAnnotations);
             return String.join(" ", annotations);
