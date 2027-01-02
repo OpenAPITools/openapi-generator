@@ -1,7 +1,12 @@
 // {{classname}} - {{{description}}}{{^description}}struct for {{{classname}}}{{/description}}
 type {{classname}} struct {
+	{{#vendorExtensions.x-mixed-allof-oneof}}
+	{{#vars}}
+	{{name}} {{^required}}{{^isNullable}}{{^isArray}}{{^isFreeFormObject}}*{{/isFreeFormObject}}{{/isArray}}{{/isNullable}}{{/required}}{{{dataType}}}{{{vendorExtensions.x-go-datatag}}}
+	{{/vars}}
+	{{/vendorExtensions.x-mixed-allof-oneof}}
 	{{#oneOf}}
-	{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} *{{{.}}}
+	{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} *{{{.}}}{{#vendorExtensions.x-mixed-allof-oneof}} `json:"-"`{{/vendorExtensions.x-mixed-allof-oneof}}
 	{{/oneOf}}
 }
 
@@ -19,6 +24,10 @@ func {{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}As{{classname}}(v *{
 // Unmarshal JSON data into one of the pointers in the struct
 func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 	var err error
+	{{#vendorExtensions.x-mixed-allof-oneof}}
+{{>model_oneof_common}}
+	{{/vendorExtensions.x-mixed-allof-oneof}}
+	{{^vendorExtensions.x-mixed-allof-oneof}}
 	{{#isNullable}}
 	// this object is nullable so check if the payload is null or empty string
 	if string(data) == "" || string(data) == "{}" {
@@ -26,6 +35,7 @@ func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 	}
 
 	{{/isNullable}}
+	{{/vendorExtensions.x-mixed-allof-oneof}}
 	{{#useOneOfDiscriminatorLookup}}
 	{{#discriminator}}
 	{{#mappedModels}}
@@ -66,7 +76,7 @@ func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 	match := 0
 	{{#oneOf}}
 	// try to unmarshal data into {{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}
-	err = json.Unmarshal(data, &dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
+	err = json.Unmarshal(data{{#vendorExtensions.x-mixed-allof-oneof}}{{{.}}}{{/vendorExtensions.x-mixed-allof-oneof}}, &dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
 	if err == nil {
 		json{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}, _ := json.Marshal(dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
 		if string(json{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}) == "{}" { // empty struct
@@ -104,7 +114,7 @@ func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 	{{/vendorExtensions.x-go-has-nullable-pattern}}
 	{{#oneOf}}
 	// try to unmarshal data into {{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}
-	err = newStrictDecoder(data).Decode(&dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
+	err = newStrictDecoder(data{{#vendorExtensions.x-mixed-allof-oneof}}{{{.}}}{{/vendorExtensions.x-mixed-allof-oneof}}).Decode(&dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
 	if err == nil {
 		json{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}, _ := json.Marshal(dst.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}})
 		if string(json{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}) == "{}" { // empty struct
@@ -146,6 +156,37 @@ func (dst *{{classname}}) UnmarshalJSON(data []byte) error {
 }
 
 {{/vendorExtensions.x-go-generate-unmarshal-json}}
+{{#vendorExtensions.x-mixed-allof-oneof}}
+// Marshal the common fields and exactly one branch into the same object.
+func (o {{classname}}) MarshalJSON() ([]byte, error) {
+	var branch MappedNullable
+	{{#oneOf}}
+	if o.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}} != nil {
+		{{^-first}}
+		if branch != nil {
+			return nil, fmt.Errorf("data matches more than one schema in oneOf({{classname}})")
+		}
+		{{/-first}}
+		branch = o.{{#lambda.type-to-name}}{{{.}}}{{/lambda.type-to-name}}
+	}
+	{{/oneOf}}
+	if branch == nil {
+		{{#isNullable}}
+		return []byte("null"), nil
+		{{/isNullable}}
+		{{^isNullable}}
+		return nil, fmt.Errorf("no matching schema in oneOf({{classname}})")
+		{{/isNullable}}
+	}
+	toSerialize, err := branch.ToMap()
+	if err != nil {
+		return nil, err
+	}
+{{>model_fields_to_map}}
+	return json.Marshal(toSerialize)
+}
+{{/vendorExtensions.x-mixed-allof-oneof}}
+{{^vendorExtensions.x-mixed-allof-oneof}}
 // Marshal data from the first non-nil pointers in the struct to JSON
 func (src {{classname}}) MarshalJSON() ([]byte, error) {
 {{#oneOf}}
@@ -156,6 +197,7 @@ func (src {{classname}}) MarshalJSON() ([]byte, error) {
 {{/oneOf}}
 	return nil, nil // no data in oneOf schemas
 }
+{{/vendorExtensions.x-mixed-allof-oneof}}
 
 // Get the actual instance
 func (obj *{{classname}}) GetActualInstance() (interface{}) {

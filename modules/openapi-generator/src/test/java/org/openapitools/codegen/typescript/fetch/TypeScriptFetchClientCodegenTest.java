@@ -38,6 +38,41 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @Test(groups = {TypeScriptGroups.TYPESCRIPT, TypeScriptGroups.TYPESCRIPT_FETCH})
 public class TypeScriptFetchClientCodegenTest {
+
+    @Test
+    public void testMixedAllOfOneOf() throws Exception {
+        File output = Files.createTempDirectory("typescript_fetch_mixed_").toFile();
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec("src/test/resources/3_0/mixed-allof-oneof.yaml")
+                .setOutputDir(output.getAbsolutePath());
+        new DefaultGenerator().opts(config.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        Path models = output.toPath().resolve("models");
+        TestUtils.assertFileContains(models.resolve("NamedPet.ts"), "(Cat | Dog)", "name: string;",
+                "note?: string | null;", "CatFromJSONTyped", "DogToJSON", "parseDateTime", "serializeDateTime");
+        TestUtils.assertFileContains(models.resolve("InlineBase.ts"), "label: string;");
+        TestUtils.assertFileContains(models.resolve("ClosedPet.ts"), "id: string;", "name: string;");
+        TestUtils.assertFileContains(models.resolve("PetCat.ts"), "code: string;");
+        TestUtils.assertFileContains(models.resolve("NamedPetCommon.ts"), "owner: string;");
+
+        try {
+            if (new ProcessBuilder("node", "--version").start().waitFor() != 0
+                    || new ProcessBuilder("tsc", "--version").start().waitFor() != 0) {
+                return;
+            }
+        } catch (IOException ignored) {
+            return;
+        }
+        Files.copy(Paths.get("src/test/resources/3_0/typescript-fetch/mixed-allof-oneof.ts"),
+                output.toPath().resolve("check.ts"));
+        Process compile = new ProcessBuilder("tsc", "--strict", "--target", "ES2020", "--module", "commonjs",
+                "--outDir", "compiled", "check.ts").directory(output).redirectErrorStream(true).start();
+        String diagnostics = new String(compile.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        Assert.assertEquals(compile.waitFor(), 0, diagnostics);
+        Process test = new ProcessBuilder("node", "compiled/check.js").directory(output).redirectErrorStream(true).start();
+        String result = new String(test.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        Assert.assertEquals(test.waitFor(), 0, result);
+    }
     @Test
     public void testJsonContentHeaders() throws IOException {
         File output = Files.createTempDirectory("typescript-fetch-json-header").toFile();

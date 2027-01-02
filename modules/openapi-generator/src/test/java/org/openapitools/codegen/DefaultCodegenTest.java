@@ -901,6 +901,68 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void testMixedAllOfOneOfMembers() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.supportsMixedAllOfOneOf = true;
+        codegen.setOpenAPI(api);
+        for (String name : List.of("Pet", "InlineBase", "NamedPet", "ClosedPet")) {
+            CodegenModel model = codegen.fromModel(name, api.getComponents().getSchemas().get(name));
+            assertThat(model.allOf).containsExactly("Base");
+            assertThat(model.oneOf).containsExactlyInAnyOrder("Cat", "Dog");
+            assertThat(model.permits).containsExactlyInAnyOrder("Cat", "Dog");
+            assertThat(model.imports).contains("Cat", "Dog");
+            assertThat(model.mandatory).contains("id").doesNotContain("meow", "bark");
+            if ("InlineBase".equals(name)) {
+                assertThat(model.mandatory).contains("label");
+            }
+            if ("NamedPet".equals(name) || "ClosedPet".equals(name)) {
+                assertThat(model.mandatory).contains("name");
+            }
+        }
+    }
+
+    @Test
+    public void testMixedCompositionPreservesSchemaConstraints() {
+        OpenAPI api = TestUtils.parseFlattenSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        Map<String, Schema> schemas = api.getComponents().getSchemas();
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.supportsMixedAllOfOneOf = true;
+        codegen.setOpenAPI(api);
+        Schema<?> closed = schemas.get("ClosedPet");
+        codegen.fromModel("ClosedPet", closed);
+        assertThat(closed.getAdditionalProperties()).isEqualTo(false);
+        assertThat(closed.getProperties()).containsKeys("name", "id", "meow", "bark");
+        assertThat(closed.getRequired()).containsExactly("name");
+        assertThat(closed.getAllOf()).extracting(Schema::get$ref).containsExactly("#/components/schemas/Base");
+        assertThat(schemas).doesNotContainKeys("Pet_Cat", "NamedPet_common");
+
+        Schema<?> pet = schemas.get("MaybePet");
+        assertThat(codegen.fromModel("MaybePet", pet).isNullable).isTrue();
+        schemas.get("Dog").setNullable(true);
+        assertThat(codegen.fromModel("MaybePet", pet).isNullable).isFalse();
+    }
+
+    @Test
+    public void testMixedRequestBodyWithNullFirst() {
+        OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/mixed-allof-oneof.yaml");
+        Map<String, Schema> schemas = api.getComponents().getSchemas();
+        Schema<?> pet = schemas.get("MaybePet");
+        JsonSchema nullable = new JsonSchema();
+        nullable.setTypes(new LinkedHashSet<>(List.of("null", "object")));
+        nullable.setAllOf(pet.getAllOf());
+        nullable.setOneOf(pet.getOneOf());
+        schemas.put("MaybePet", nullable);
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.supportsMixedAllOfOneOf = true;
+        codegen.setOpenAPI(api);
+        RequestBody body = api.getPaths().get("/maybe-pets").getPost().getRequestBody();
+        CodegenParameter parameter = codegen.fromRequestBody(body, new HashSet<>(), null);
+        assertThat(parameter.baseType).isEqualTo("MaybePet");
+        assertThat(parameter.isNullable).isTrue();
+    }
+
+    @Test
     public void testOneOfEnumUnion() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/3_0/composed_enums.json");
         final DefaultCodegen codegen = new DefaultCodegen();

@@ -1,0 +1,120 @@
+openapi: 3.0.3
+info: { title: Mixed allOf and oneOf, version: '1' }
+paths:
+  /pets:
+    post:
+      operationId: savePet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Pet' }
+      responses:
+        '200':
+          description: Pet
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Pet' }
+  /maybe-pets:
+    post:
+      operationId: saveMaybePet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MaybePet' }
+      responses:
+        '204': { description: Saved }
+components:
+  schemas:
+    Base:
+      type: object
+      required: [id]
+      properties: { id: { type: string } }
+    Cat:
+      type: object
+      required: [meow]
+      properties: { meow: { type: string } }
+    Dog:
+      type: object
+      required: [bark]
+      properties: { bark: { type: string } }
+    Pet:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    NamedPet:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        note: { type: string, nullable: true }
+        state: { type: string, enum: [draft, paid] }
+        created_at: { type: string, format: date-time }
+      allOf:
+        - $ref: '#/components/schemas/Base'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    InlineBase:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+        - type: object
+          required: [label]
+          properties: { label: { type: string } }
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    InlineAlternative:
+      allOf:
+        - $ref: '#/components/schemas/Base'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - type: object
+          required: [chirp]
+          properties: { chirp: { type: string } }
+    # These names belong to unrelated schemas, not to the union.
+    PetCat:
+      type: object
+      required: [code]
+      properties: { code: { type: string } }
+    NamedPetCommon:
+      type: object
+      required: [owner]
+      properties: { owner: { type: string } }
+    ClosedPet:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string }
+        id: { type: string }
+        meow: { type: string }
+        bark: { type: string }
+      allOf:
+        - $ref: '#/components/schemas/Base'
+      oneOf:
+        - $ref: '#/components/schemas/Cat'
+        - $ref: '#/components/schemas/Dog'
+    MaybeBase:
+      type: object
+      nullable: true
+      required: [id]
+      properties: { id: { type: string } }
+    MaybeCat:
+      type: object
+      nullable: true
+      required: [meow]
+      properties: { meow: { type: string } }
+    MaybePet:
+      type: object
+      nullable: true
+      required: [name]
+      properties: { name: { type: string } }
+      allOf:
+        - $ref: '#/components/schemas/MaybeBase'
+      oneOf:
+        - $ref: '#/components/schemas/MaybeCat'
+        - $ref: '#/components/schemas/Dog'

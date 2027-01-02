@@ -77,6 +77,7 @@ public class GoClientCodegen extends AbstractGoCodegen {
 
     public GoClientCodegen() {
         super();
+        supportsMixedAllOfOneOf = true;
 
         modifyFeatureSet(features -> features
                 .includeDocumentationFeatures(DocumentationFeature.Readme)
@@ -565,6 +566,9 @@ public class GoClientCodegen extends AbstractGoCodegen {
 
             // oneOf
             if (hasOneOf(model)) {
+                if (Boolean.TRUE.equals(model.vendorExtensions.get(X_MIXED_ALLOF_ONEOF))) {
+                    prepareMixedBranches(model);
+                }
                 imports.add(createMapping("import", "fmt"));
                 addedFmtImport = true;
 
@@ -600,6 +604,42 @@ public class GoClientCodegen extends AbstractGoCodegen {
             }
         }
         return objs;
+    }
+
+    private void prepareMixedBranches(CodegenModel model) {
+        // Keep a property such as "card" distinct from the Card branch pointer.
+        Set<String> names = new HashSet<>();
+        model.oneOf.forEach(name -> names.add(typeToName(name)));
+        for (int i = 0; i < model.vars.size(); i++) {
+            CodegenProperty property = model.vars.get(i);
+            if (useDefaultValuesForRequiredVars && property.required && !property.isNullable
+                    && !property.isReadOnly && property.defaultValue != null) {
+                property.vendorExtensions.put("x-go-mixed-default", true);
+            }
+            if (!names.add(property.name)) {
+                CodegenProperty field = property.clone();
+                do {
+                    field.name += "_";
+                } while (!names.add(field.name));
+                model.vars.set(i, field);
+            }
+        }
+
+        // Strict decoders need the fields constrained by their branch, including overlaps.
+        // Branches with the same exclusions can share the encoded JSON.
+        Map<Set<String>, String> projections = new LinkedHashMap<>();
+        List<Map<String, Object>> branches = new ArrayList<>();
+        for (String name : model.oneOf) {
+            Schema<?> branch = getModelNameToSchemaCache().get(name);
+            Set<String> omitted = effectiveVars(model).keySet();
+            if (branch != null && branch.getProperties() != null) {
+                omitted.removeAll(branch.getProperties().keySet());
+            }
+            String previous = projections.putIfAbsent(omitted, name);
+            branches.add(previous == null ? Map.of("branch", name, "omitted", omitted)
+                    : Map.of("branch", name, "sameAs", previous));
+        }
+        model.vendorExtensions.put("x-go-mixed-branches", branches);
     }
 
     @Override

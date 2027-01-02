@@ -562,6 +562,37 @@ public class ModelUtils {
     }
 
     /**
+     * Sibling allOf and oneOf groups of plain objects without a discriminator.
+     */
+    public static boolean isMixedObjectComposition(OpenAPI openAPI, Schema<?> schema) {
+        if (!hasAllOf(schema) || !hasOneOf(schema) || hasAnyOf(schema)
+                || schema.getDiscriminator() != null || schema.get$ref() != null) {
+            return false;
+        }
+        for (List<Schema> group : List.of(schema.getAllOf(), schema.getOneOf())) {
+            for (Schema member : group) {
+                Schema target = getReferencedSchema(openAPI, member);
+                if (!isObjectSchema(target) || !hasProperties(target)
+                        || isComposedSchema(target) || target.getDiscriminator() != null) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public static boolean isNullableMixedObject(OpenAPI openAPI, Schema<?> schema) {
+        // An untyped outer schema does not by itself exclude null.
+        return (getType(schema) == null || allowsNull(schema))
+                && schema.getAllOf().stream().allMatch(s -> allowsNull(getReferencedSchema(openAPI, s)))
+                && schema.getOneOf().stream().filter(s -> allowsNull(getReferencedSchema(openAPI, s))).count() == 1;
+    }
+
+    private static boolean allowsNull(Schema<?> schema) {
+        return isNullable(schema) || getTypes(schema).contains("null");
+    }
+
+    /**
      * Return true if the specified 'schema' is an object that can be extended with additional properties.
      * Additional properties means a Schema should support all explicitly defined properties plus any
      * undeclared properties.
