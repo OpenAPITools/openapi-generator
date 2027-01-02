@@ -2311,6 +2311,60 @@ public class TypeScriptFetchClientCodegenTest {
         return content.substring(start, content.indexOf("\n    }", start));
     }
 
+    @Test
+    public void testContentTypeMergedRequestOmitsReadOnlyPropertyByTsName() throws IOException {
+        Path spec = Files.createTempFile("ts-fetch-content-type-merged-readonly", ".yaml");
+        spec.toFile().deleteOnExit();
+        Files.writeString(spec,
+                "openapi: 3.0.3\n" +
+                "info:\n" +
+                "  title: ContentTypeMerged ReadOnly\n" +
+                "  version: 1.0.0\n" +
+                "paths:\n" +
+                "  /users:\n" +
+                "    post:\n" +
+                "      operationId: createUser\n" +
+                "      requestBody:\n" +
+                "        required: true\n" +
+                "        content:\n" +
+                "          application/json:\n" +
+                "            schema:\n" +
+                "              $ref: '#/components/schemas/User'\n" +
+                "          text/plain:\n" +
+                "            schema:\n" +
+                "              type: string\n" +
+                "      responses:\n" +
+                "        '200':\n" +
+                "          description: ok\n" +
+                "components:\n" +
+                "  schemas:\n" +
+                "    User:\n" +
+                "      type: object\n" +
+                "      required:\n" +
+                "        - created_at\n" +
+                "        - display_name\n" +
+                "      properties:\n" +
+                "        created_at:\n" +
+                "          type: string\n" +
+                "          readOnly: true\n" +
+                "        display_name:\n" +
+                "          type: string\n",
+                StandardCharsets.UTF_8);
+
+        File output = Files.createTempDirectory("ts-fetch-merged-readonly").toFile();
+        output.deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("typescript-fetch")
+                .setInputSpec(spec.toAbsolutePath().toString())
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"))
+                .addGlobalProperty(CodegenConstants.SPLIT_OPERATIONS_BY_CONTENT_TYPE, "true");
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        Path api = output.toPath().resolve("apis/DefaultApi.ts");
+        TestUtils.assertFileContains(api, "user: Omit<User, 'createdAt'>;");
+        TestUtils.assertFileNotContains(api, "Omit<User, 'created_at'>");
+    }
+
     private static File generate(
         Map<String, Object> properties,
         String inputSpec
