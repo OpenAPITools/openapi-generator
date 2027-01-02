@@ -17,6 +17,8 @@
 
 package org.openapitools.codegen.java;
 
+import com.github.javaparser.StaticJavaParser;
+import com.github.javaparser.ast.body.EnumDeclaration;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.media.*;
@@ -24,16 +26,74 @@ import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.CodegenModel;
 import org.openapitools.codegen.CodegenProperty;
 import org.openapitools.codegen.DefaultCodegen;
+import org.openapitools.codegen.DefaultGenerator;
 import org.openapitools.codegen.TestUtils;
+import org.openapitools.codegen.config.CodegenConfigurator;
 import org.openapitools.codegen.languages.JavaClientCodegen;
 import org.testng.Assert;
+import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
+import org.testng.asserts.SoftAssert;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 public class JavaModelEnumTest {
+    @DataProvider
+    public Object[][] enumLibraries() {
+        return new Object[][]{
+                {"java", "okhttp-gson"},
+                {"java", "okhttp"},
+                {"java", "resttemplate"},
+                {"java", "native"},
+                {"java", "microprofile"},
+                {"spring", "spring-boot"}
+        };
+    }
+
+    @Test(dataProvider = "enumLibraries")
+    public void deprecatedEnumConstants_issue19615(String generator, String library) throws IOException {
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName(generator)
+                .setLibrary(library)
+                .setInputSpec("src/test/resources/3_1/java/issue_19615.yaml")
+                .setOutputDir(TestUtils.newTempFolder().toString())
+                .addGlobalProperty("models", "")
+                .addGlobalProperty("modelDocs", "false")
+                .addGlobalProperty("modelTests", "false")
+                .addAdditionalProperty("enumUnknownDefaultCase", true);
+        List<File> files = new DefaultGenerator().opts(config.toClientOptInput()).generate();
+
+        SoftAssert assertions = new SoftAssert();
+        assertDeprecatedConstants(assertions, files, "OldPeriod.java");
+        assertDeprecatedConstants(assertions, files, "SaleBasePeriodType.java", "ACCUMULATED_CAMPAIGN", "LAST_FISCAL_YEAR");
+        assertDeprecatedConstants(assertions, files, "Sale.java", "LEGACY");
+        // The normalizer derives x-enum-deprecated from the oneOf branches.
+        assertDeprecatedConstants(assertions, files, "Priority.java", "NUMBER_2");
+        // Skipping a null must not shift the flag onto the generated unknown value.
+        assertDeprecatedConstants(assertions, files, "NullablePeriod.java", "PAST");
+        assertions.assertAll();
+    }
+
+    private static void assertDeprecatedConstants(SoftAssert assertions, List<File> files, String filename,
+                                                  String... expected) throws IOException {
+        File model = files.stream().filter(file -> file.getName().equals(filename)).findFirst().orElseThrow();
+        EnumDeclaration declaration = StaticJavaParser.parse(model).findFirst(EnumDeclaration.class).orElseThrow();
+        if (expected.length > 0) {
+            assertions.assertFalse(declaration.isAnnotationPresent("Deprecated"), filename);
+        }
+        List<String> deprecated = declaration.getEntries().stream()
+                .filter(entry -> entry.isAnnotationPresent("Deprecated"))
+                .map(entry -> entry.getNameAsString())
+                .collect(Collectors.toList());
+        assertions.assertEquals(deprecated, Arrays.asList(expected), filename);
+    }
+
     @Test(description = "convert a java model with an enum")
     public void converterTest() {
         final StringSchema enumSchema = new StringSchema();

@@ -22,6 +22,9 @@ import com.google.gson.stream.JsonWriter;
    * {{.}}
    */
      {{/enumDescription}}
+  {{#enumDeprecated}}
+  @Deprecated
+  {{/enumDeprecated}}
   {{#withXml}}
   @XmlEnumValue({{#lambda.javaStringLiteral}}{{{rawValue}}}{{/lambda.javaStringLiteral}})
   {{/withXml}}

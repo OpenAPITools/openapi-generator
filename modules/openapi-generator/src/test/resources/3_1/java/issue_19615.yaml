@@ -1,0 +1,34 @@
+openapi: 3.1.0
+info:
+  title: Deprecated enum constants
+  version: 1.0.0
+paths: {}
+components:
+  schemas:
+    SaleBasePeriodType:
+      type: string
+      enum: [ACCUMULATED_CAMPAIGN, YESTERDAY, FISCAL_YEAR, LAST_FISCAL_YEAR]
+      x-enum-deprecated: [true, false, false, true]
+      x-enum-descriptions: [Campaign total, Yesterday, Current year, Previous year]
+    Sale:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, obsolete]
+          x-enum-varnames: [ACTIVE, LEGACY]
+          x-enum-deprecated: [false, true]
+    Priority:
+      type: integer
+      oneOf:
+        - const: 1
+        - const: 2
+          deprecated: true
+    NullablePeriod:
+      type: [string, 'null']
+      enum: [CURRENT, null, PAST]
+      x-enum-deprecated: [false, false, true]
+    OldPeriod:
+      type: string
+      deprecated: true
+      enum: [DAY, MONTH]
