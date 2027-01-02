@@ -1421,7 +1421,7 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
 
                 if (JVM_OKHTTP.equals(getLibrary()) || JVM_OKHTTP4.equals(getLibrary())) {
                     operation.formParams.stream().filter(part -> !part.isFile)
-                            .forEach(part -> defineSerializationOfPart(part, operation.isMultipart));
+                            .forEach(this::defineSerializationOfPart);
                 }
 
                 // import okhttp3.MultipartBody if any parameter is a file
@@ -1491,16 +1491,16 @@ public class KotlinClientCodegen extends AbstractKotlinCodegen {
     }
 
     /**
-     * According to the OpenAPI specification, the default content type of a multipart part is application/json for an
-     * object, and that of its items for an array.
+     * According to the OpenAPI specification, the default content type of a form field is application/json for an
+     * object, and that of its items for an array. This applies to multipart/form-data and application/x-www-form-urlencoded.
      */
-    private void defineSerializationOfPart(CodegenParameter part, boolean isMultipart) {
+    private void defineSerializationOfPart(CodegenParameter part) {
         // the ApiClient sends every item of a list as its own part
         boolean isSentItemByItem = part.isArray && part.items != null && part.dataType.startsWith("kotlin.collections.List<");
         IJsonSchemaValidationProperties content = isSentItemByItem ? part.items : part;
         String contentDataType = isSentItemByItem ? part.items.dataType : part.dataType;
 
-        if (isMultipart && part.contentType == null && isObject(content)) {
+        if (part.contentType == null && isObject(content)) {
             part.contentType = "application/json";
         }
         // only objects and JSON need a serializer; text such as text/plain is sent as it is

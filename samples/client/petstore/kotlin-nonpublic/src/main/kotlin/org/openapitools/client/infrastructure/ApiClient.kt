@@ -255,6 +255,16 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
         return "--$boundary--\r\n".toRequestBody("$FORM_DATA_MEDIA_TYPE; boundary=$boundary".toMediaTypeOrNull())
     }
 
+    /**
+     * Serializes a field of an urlencoded form, which is JSON for an object and text otherwise.
+     *
+     * @param value The value of the field, or one of its items
+     * @param field The configuration of the field
+     * @see requestBody
+     */
+    protected fun serializeFormField(value: Any?, field: PartConfig<*>): String =
+        if (value == null) "" else serializePartBody(value, field.headers["Content-Type"], field.serializer)
+
     protected inline fun <reified T> requestBody(content: T, mediaType: String?): RequestBody =
         when {
             content is ByteArray -> content.toRequestBody((mediaType ?: guessContentTypeFromByteArray(content)).toMediaTypeOrNull())
@@ -291,9 +301,9 @@ internal open class ApiClient(val baseUrl: String, val client: Call.Factory = de
                         when (part.body) {
                             null -> Unit // the caller did not pass this field
                             // style form, explode true: the default for arrays in a form
-                            is Iterable<*> -> part.body.forEach { add(name, parameterToString(it)) }
-                            is Array<*> -> part.body.forEach { add(name, parameterToString(it)) }
-                            else -> add(name, parameterToString(part.body))
+                            is Iterable<*> -> part.body.forEach { add(name, serializeFormField(it, part)) }
+                            is Array<*> -> part.body.forEach { add(name, serializeFormField(it, part)) }
+                            else -> add(name, serializeFormField(part.body, part))
                         }
                     }
                 }.build()
