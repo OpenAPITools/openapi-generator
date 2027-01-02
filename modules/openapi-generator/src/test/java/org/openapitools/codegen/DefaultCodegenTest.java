@@ -338,6 +338,26 @@ public class DefaultCodegenTest {
     }
 
     @Test
+    public void testFormParameterImportsMappedSetContainer() {
+        final OpenAPI api = TestUtils.parseSpec("src/test/resources/3_0/form-array-parameters.yaml");
+        final DefaultCodegen codegen = new DefaultCodegen();
+        codegen.setOpenAPI(api);
+        codegen.typeMapping().put("set", "Distinct");
+        codegen.importMapping().put("Distinct", "example.Distinct");
+
+        final Operation post = api.getPaths().get("/submit").getPost();
+        final Set<String> imports = new HashSet<>();
+        final CodegenParameter codes = codegen.fromRequestBodyToFormParameters(post.getRequestBody(), imports).get(0);
+        assertEquals("String", codes.baseType);
+        assertEquals("Distinct", codes.containerTypeMapped);
+        assertThat(imports).contains("Distinct");
+        assertThat(codegen.fromOperation("/submit", "post", post, List.of()).imports).contains("Distinct");
+
+        codegen.importMapping().remove("Distinct");
+        assertThat(codegen.fromOperation("/submit", "post", post, List.of()).imports).doesNotContain("Distinct");
+    }
+
+    @Test
     public void testFormParameterHasDefaultValue() {
         final OpenAPI openAPI = TestUtils.parseFlattenSpec("src/test/resources/2_0/petstore-with-fake-endpoints-models-for-testing.yaml");
         final DefaultCodegen codegen = new DefaultCodegen();

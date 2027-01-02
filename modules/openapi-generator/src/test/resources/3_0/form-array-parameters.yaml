@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: Form array parameters
+  version: '1'
+paths:
+  /upload:
+    post:
+      operationId: upload
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                tags:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                labels:
+                  type: array
+                  items:
+                    type: string
+                attachments:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+                    format: binary
+      responses:
+        '204':
+          description: OK
+  /submit:
+    post:
+      operationId: submit
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required: [codes]
+              properties:
+                codes:
+                  type: array
+                  uniqueItems: true
+                  items:
+                    type: string
+      responses:
+        '204':
+          description: OK

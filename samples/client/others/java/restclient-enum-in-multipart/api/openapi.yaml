@@ -80,6 +80,13 @@ components:
           $ref: "#/components/schemas/DataDirection"
         dataChannel:
           $ref: "#/components/schemas/DataChannel"
+        tags:
+          description: Tags attached to the message
+          items:
+            type: string
+          type: array
+          uniqueItems: true
+          default: null
       required:
       - dataChannel
       - dataDirection

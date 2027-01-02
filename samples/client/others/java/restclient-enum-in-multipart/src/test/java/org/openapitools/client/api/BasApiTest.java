@@ -1,57 +1,62 @@
 package org.openapitools.client.api;
 
-import java.io.File;
+import com.sun.net.httpserver.HttpServer;
 import org.junit.jupiter.api.Test;
-
+import org.openapitools.client.ApiClient;
 import org.openapitools.client.model.DataChannel;
 import org.openapitools.client.model.DataDirection;
 
-import java.nio.file.Files;
-import java.nio.file.Paths;
-
-import org.openapitools.client.ApiClient;
+import java.io.File;
+import java.io.IOException;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
-import org.springframework.web.client.RestClient;
-import org.springframework.core.io.AbstractResource;
-import org.springframework.core.io.FileSystemResource;
+import java.util.concurrent.atomic.AtomicReference;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BasApiTest {
 
     @Test
-    public void requestTest() {
-
-        RestClient restClient = RestClient.builder() //
-                .requestInterceptor(
-                        (request, body, execution) -> {
-                            if (body != null && body.length > 0) {
-                                String bodyString = new String(body, StandardCharsets.UTF_8);
-                                bodyString = bodyString.replace("\r", "").replace("\n", "");
-                                String expected = "Content-Disposition: form-data; name=\"dataChannel\"Content-Type: text/plain;charset=UTF-8";
-                                assertTrue(bodyString.contains(expected));
-                            }
-                            return execution.execute(request, body);
-                        })
-                .build();
-
-        ApiClient apiClient = new ApiClient(restClient);
-        apiClient.setBasePath("http://localhost:8080");
-        apiClient.setUsername("user");
-        apiClient.setPassword("password");
-        BasApi basApi = new BasApi(apiClient);
-
-        File fileContent = new File("src/test/resources/testdata.xml");
-        String idempotencyKey = UUID.randomUUID().toString();
-        DataDirection dataDirection = DataDirection.INGOING;
-        DataChannel dataChannel = DataChannel.BIKE;
-        try {
-            basApi.createMessage(fileContent, idempotencyKey, dataDirection, dataChannel);
-        } catch (Exception e) {
-            // Will happen as we can´t use endpoint
-        }
-
+    void sendsEachTagAsASeparatePart() throws IOException {
+        String body = createMessage(Set.of("blue", "red"));
+        List<String> tags = Arrays.stream(body.split("\r\n--"))
+                .filter(part -> part.contains("name=\"tags\""))
+                .map(part -> part.split("\r\n\r\n", 2)[1])
+                .sorted()
+                .toList();
+        assertEquals(List.of("blue", "red"), tags);
     }
 
+    @Test
+    void sendsEnumAsTextAndOmitsAbsentTags() throws IOException {
+        String body = createMessage(null);
+        assertTrue(body.contains("Content-Disposition: form-data; name=\"dataChannel\"\r\nContent-Type: text/plain;charset=UTF-8"));
+        assertFalse(body.contains("name=\"tags\""));
+    }
+
+    private String createMessage(Set<String> tags) throws IOException {
+        AtomicReference<String> body = new AtomicReference<>();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/messages", exchange -> {
+            try (exchange) {
+                body.set(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+                exchange.sendResponseHeaders(201, -1);
+            }
+        });
+        server.start();
+        try {
+            ApiClient apiClient = new ApiClient().setBasePath("http://127.0.0.1:" + server.getAddress().getPort());
+            new BasApi(apiClient).createMessage(new File("src/test/resources/testdata.xml"), UUID.randomUUID().toString(),
+                    DataDirection.INGOING, DataChannel.BIKE, tags);
+            return body.get();
+        } finally {
+            server.stop(0);
+        }
+    }
 }
