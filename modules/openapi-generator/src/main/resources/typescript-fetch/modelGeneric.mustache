@@ -84,10 +84,10 @@ export function {{classname}}FromJSONTyped(json: any, ignoreDiscriminator: boole
     }
 {{/discriminator}}
     return {
-        {{#parent}}...{{{.}}}FromJSONTyped(json, true),{{/parent}}
         {{#additionalPropertiesType}}
             ...json,
         {{/additionalPropertiesType}}
+        {{#parent}}...{{{.}}}FromJSONTyped(json, true),{{/parent}}
         {{#vars}}
         {{#vendorExtensions.x-nestedFromJson}}
         '{{name}}': {{^required}}{{#isNullable}}json['{{baseName}}'] === undefined ? undefined : json['{{baseName}}'] === null ? null : {{/isNullable}}{{^isNullable}}json['{{baseName}}'] == null ? undefined : {{/isNullable}}{{/required}}({{#required}}{{#isNullable}}json['{{baseName}}'] == null ? null : {{/isNullable}}{{/required}}{{{.}}}),
@@ -186,10 +186,13 @@ export function {{classname}}ToJSONTyped(value?: {{#hasReadOnly}}Omit<{{classnam
     {{/discriminator}}
 
     return {
-        {{#parent}}...{{{.}}}ToJSONTyped(value, true),{{/parent}}
         {{#additionalPropertiesType}}
             ...value,
         {{/additionalPropertiesType}}
+        {{#parent}}...{{{.}}}ToJSONTyped(value{{#hasReadOnly}} as any{{/hasReadOnly}}, true),{{/parent}}
+        {{#vendorExtensions.x-dropFromValueSpread}}
+        '{{.}}': undefined,
+        {{/vendorExtensions.x-dropFromValueSpread}}
         {{#vars}}
         {{^isReadOnly}}
         {{#vendorExtensions.x-nestedToJson}}

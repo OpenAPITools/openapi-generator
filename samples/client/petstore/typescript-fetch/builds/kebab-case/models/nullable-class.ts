@@ -86,8 +86,8 @@ export function NullableClassFromJSONTyped(json: any, ignoreDiscriminator: boole
         return json;
     }
     return {
-        
             ...json,
+        
         'integerProp': json['integer_prop'] === undefined ? undefined : json['integer_prop'] === null ? null : json['integer_prop'],
         'numberProp': json['number_prop'] === undefined ? undefined : json['number_prop'] === null ? null : json['number_prop'],
         'booleanProp': json['boolean_prop'] === undefined ? undefined : json['boolean_prop'] === null ? null : json['boolean_prop'],
@@ -113,8 +113,20 @@ export function NullableClassToJSONTyped(value?: NullableClass | null, ignoreDis
     }
 
     return {
-        
             ...value,
+        
+        'integerProp': undefined,
+        'numberProp': undefined,
+        'booleanProp': undefined,
+        'stringProp': undefined,
+        'dateProp': undefined,
+        'datetimeProp': undefined,
+        'arrayNullableProp': undefined,
+        'arrayAndItemsNullableProp': undefined,
+        'arrayItemsNullable': undefined,
+        'objectNullableProp': undefined,
+        'objectAndItemsNullableProp': undefined,
+        'objectItemsNullable': undefined,
         'integer_prop': value['integerProp'],
         'number_prop': value['numberProp'],
         'boolean_prop': value['booleanProp'],
