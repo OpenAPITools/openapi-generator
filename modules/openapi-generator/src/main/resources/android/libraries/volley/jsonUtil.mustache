@@ -11,9 +11,6 @@ import com.google.gson.reflect.TypeToken;
 import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Date;
-{{#models.0}}
-import {{modelPackage}}.*;
-{{/models.0}}
 
 public class JsonUtil {
   public static GsonBuilder gsonBuilder;
@@ -49,7 +46,7 @@ public class JsonUtil {
     String className = cls.getSimpleName();
     {{#models}}{{#model}}
     if ("{{classname}}".equalsIgnoreCase(className)) {
-      return new TypeToken<List<{{classname}}>>(){}.getType();
+      return new TypeToken<List<{{modelPackage}}.{{classname}}>>(){}.getType();
     }
     {{/model}}{{/models}}
     return new TypeToken<List<Object>>(){}.getType();
@@ -59,7 +56,7 @@ public class JsonUtil {
     String className = cls.getSimpleName();
     {{#models}}{{#model}}
     if ("{{classname}}".equalsIgnoreCase(className)) {
-      return new TypeToken<{{classname}}>(){}.getType();
+      return new TypeToken<{{modelPackage}}.{{classname}}>(){}.getType();
     }
     {{/model}}{{/models}}
     return new TypeToken<Object>(){}.getType();
