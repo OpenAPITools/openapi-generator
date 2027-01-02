@@ -2807,9 +2807,8 @@ public class ModelUtils {
         // if only one element left, simplify to just the element (schema)
         if (subSchemas.size() == 1) {
             Schema<?> subSchema = subSchemas.get(0);
-            // The parser may reuse a $ref schema instance in multiple locations. Clone the
-            // remaining $ref before applying parent metadata so those locations stay isolated.
-            if (subSchema.get$ref() != null) {
+            // The parser may share a branch with another schema. Keep parent nullability local.
+            if (subSchema.get$ref() != null || Boolean.TRUE.equals(schema.getNullable())) {
                 subSchema = cloneSchema(subSchema, openapi31);
             }
             // Preserve parent-level docs when anyOf/oneOf collapses to a single child schema.

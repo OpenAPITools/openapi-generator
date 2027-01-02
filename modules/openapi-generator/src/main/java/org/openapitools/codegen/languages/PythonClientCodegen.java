@@ -17,7 +17,9 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.security.SecurityScheme;
 import lombok.Setter;
 import org.apache.commons.lang3.Strings;
@@ -37,6 +39,7 @@ import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -279,6 +282,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
         this.setLegacyDiscriminatorBehavior(false);
 
         super.processOpts();
+        additionalProperties.remove("x-python-has-json-response-header");
         if (additionalProperties.containsKey(POETRY1_FALLBACK)) {
             convertPropertyToBooleanAndWriteBack(POETRY1_FALLBACK);
         }
@@ -624,9 +628,70 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     }
 
     @Override
+    public CodegenResponse fromResponse(String responseCode, ApiResponse response) {
+        CodegenResponse result = super.fromResponse(responseCode, response);
+        for (CodegenProperty header : result.headers) {
+            if (prepareJsonResponseHeader(response, header) == null) {
+                continue;
+            }
+            if (!usesLegacyApiCompatibility()) {
+                additionalProperties.put("x-python-has-json-response-header", true);
+            }
+            header.vendorExtensions.put("x-python-json-response-header", TextNode.valueOf(header.baseName).toString());
+        }
+        return result;
+    }
+
+    private void addJsonResponseHeaders(List<CodegenOperation> operations) {
+        Set<String> names = new HashSet<>();
+        for (CodegenOperation op : operations) {
+            names.addAll(generatedOperationMembers(op.operationId));
+        }
+        for (CodegenOperation op : operations) {
+            Set<String> ambiguous = getAmbiguousResponseHeaderNames(op, h ->
+                    h.vendorExtensions.containsKey("x-python-json-response-header") ? h.name : null);
+            // Prefer the same response and wire name regardless of declaration order.
+            List<CodegenResponse> responses = new ArrayList<>(op.responses);
+            responses.sort(Comparator.comparing(r -> r.isDefault ? "default" : r.code));
+            for (CodegenResponse response : responses) {
+                List<CodegenProperty> headers = new ArrayList<>(response.headers);
+                headers.sort(Comparator.comparing(h -> h.baseName));
+                for (CodegenProperty header : headers) {
+                    if (!header.vendorExtensions.containsKey("x-python-json-response-header")) {
+                        continue;
+                    }
+                    String status = response.isDefault ? "default" : response.code.toLowerCase(Locale.ROOT);
+                    String base = "parse_" + op.operationId + "_" + header.name
+                            + (ambiguous.contains(header.name) ? "_" + status : "") + "_header";
+                    String name = base;
+                    for (int i = 2; !names.add(name); i++) {
+                        name = base + "_" + i;
+                    }
+                    header.vendorExtensions.put("x-python-parser-name", name);
+                    header.vendorExtensions.put("x-python-parser-status", responseStatusCondition(response, op.responses));
+                }
+            }
+        }
+    }
+
+    private String responseStatusCondition(CodegenResponse response, List<CodegenResponse> responses) {
+        List<String> conditions = new ArrayList<>();
+        if (!response.isDefault) {
+            conditions.add(response.isRange() ? "status // 100 == " + response.code.charAt(0)
+                    : "status == " + response.code);
+        }
+        for (CodegenResponse other : getMoreSpecificResponses(response, responses)) {
+            conditions.add(other.isRange() ? "status // 100 != " + other.code.charAt(0)
+                    : "status != " + other.code);
+        }
+        return conditions.isEmpty() ? null : String.join(" and ", conditions);
+    }
+
+    @Override
     public OperationsMap postProcessOperationsWithModels(
             OperationsMap objs, List<ModelMap> allModels) {
         postProcessClientOperations(objs, objs.getOperations().getOperation());
+        addJsonResponseHeaders(objs.getOperations().getOperation());
         return super.postProcessOperationsWithModels(objs, allModels);
     }
 
@@ -1074,7 +1139,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
 
-        if (parameter.isHeaderParam && isJsonMimeType(parameter.contentType)) {
+        if (parameter.isHeaderParam && parameter.headerIsJsonMimeType) {
             parameter.vendorExtensions.put("x-python-json-header", true);
         }
 

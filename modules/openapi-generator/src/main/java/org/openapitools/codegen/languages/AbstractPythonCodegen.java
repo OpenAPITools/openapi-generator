@@ -1071,20 +1071,6 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                     model.classname
             );
 
-            // handle null type in oneOf
-            if (model.getComposedSchemas() != null && model.getComposedSchemas().getOneOf() != null
-                    && !model.getComposedSchemas().getOneOf().isEmpty()) {
-                int index = 0;
-                List<CodegenProperty> oneOfs = model.getComposedSchemas().getOneOf();
-                for (CodegenProperty oneOf : oneOfs) {
-                    if ("none_type".equals(oneOf.dataType)) {
-                        oneOfs.remove(index);
-                        break; // return earlier assuming there's only 1 null type defined
-                    }
-                    index++;
-                }
-            }
-
             List<CodegenProperty> codegenProperties = null;
             if (hasOneOf(model)) {
                 codegenProperties = model.getComposedSchemas().getOneOf();
@@ -1119,6 +1105,15 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                             modelImports.add(cp.getDataType());
                         }
                     }
+                }
+            }
+
+            // With normalization disabled, null is a union member, not a Pydantic field.
+            if ((hasOneOf(model) || hasAnyOf(model)) && codegenProperties.removeIf(cp -> "none_type".equals(cp.dataType))) {
+                model.isNullable = true;
+                Set<String> variants = hasOneOf(model) ? model.oneOf : model.anyOf;
+                if (variants.remove("none_type")) {
+                    variants.add("None");
                 }
             }
 
@@ -1459,6 +1454,25 @@ public abstract class AbstractPythonCodegen extends DefaultCodegen implements Co
                         moduleImports,
                         null
                 );
+            }
+
+            for (CodegenResponse response : operation.responses) {
+                for (CodegenProperty header : response.headers) {
+                    if (header.vendorExtensions.containsKey("x-python-json-response-header")) {
+                        String type = header.isNull ? "None" : getPydanticType(header, modelImports, exampleImports,
+                                postponedModelImports, postponedExampleImports, moduleImports, null).asTypeConstraint(moduleImports);
+                        if (header.isNull || "Any".equals(type)) {
+                            header.dataType = "object";
+                        } else if (!header.required || header.isNullable) {
+                            type = "Optional[" + type + "]";
+                        }
+                        // JSON represents byte strings as text, including inside arrays and maps.
+                        if ("bytes".equals(getMostInnerItems(header).dataType)) {
+                            header.dataType = header.dataType.replace("bytes", "str");
+                        }
+                        header.vendorExtensions.put(X_PY_TYPING, type);
+                    }
+                }
             }
 
             // update typing import for operation responses type

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 from typing import Optional, Generic, Mapping, TypeVar
-from pydantic import Field, StrictInt, StrictBytes, BaseModel
+from pydantic import Field, StrictInt, StrictBytes, BaseModel{{#x-python-has-json-response-header}}, PrivateAttr{{/x-python-has-json-response-header}}
 
 T = TypeVar("T")
 
@@ -16,6 +16,10 @@ class ApiResponse(BaseModel, Generic[T]):
     data: T = Field(description="Deserialized data given the data type")
     raw_data: StrictBytes = Field(description="Raw data (HTTP response body)")
 
+{{#x-python-has-json-response-header}}
+    _duplicate_headers: set[str] = PrivateAttr(default_factory=set)
+
+{{/x-python-has-json-response-header}}
     model_config = {
         "arbitrary_types_allowed": True
     }

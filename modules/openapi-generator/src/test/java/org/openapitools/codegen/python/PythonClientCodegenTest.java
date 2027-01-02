@@ -31,6 +31,7 @@ import org.openapitools.codegen.config.GlobalSettings;
 import org.openapitools.codegen.languages.PythonClientCodegen;
 import org.openapitools.codegen.languages.features.CXFServerFeatures;
 import org.testng.Assert;
+import org.testng.SkipException;
 import org.testng.annotations.DataProvider;
 import org.testng.annotations.Test;
 
@@ -49,6 +50,64 @@ import static org.openapitools.codegen.TestUtils.assertFileContains;
 import static org.openapitools.codegen.TestUtils.assertFileExists;
 
 public class PythonClientCodegenTest {
+
+    private Path generateJsonResponseHeaders() throws IOException {
+        Path output = Files.createTempDirectory("python-response-headers");
+        output.toFile().deleteOnExit();
+        CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("python")
+                .setInputSpec("src/test/resources/3_1/response-headers/typed-response-headers.yaml")
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(configurator.toClientOptInput()).generate().forEach(File::deleteOnExit);
+
+        return output;
+    }
+
+    @Test
+    public void testJsonResponseHeaders() throws IOException {
+        Path api = generateJsonResponseHeaders().resolve("openapi_client/api/default_api.py");
+        TestUtils.assertFileContains(api,
+                "def parse_download_file_x_json_result_header(self, response: ApiResponse[Any]) -> Optional[HeaderResult]",
+                "def parse_download_file_x_vendor_json_result_header(",
+                "def parse_get_header_metadata_x_json_result_header(");
+        TestUtils.assertFileNotContains(api, "def parse_download_file_x_trace_header(");
+    }
+
+    @Test
+    public void testNullableResponseHeaderWithoutNormalizer() throws IOException {
+        Path output = Files.createTempDirectory("python-nullable-header");
+        output.toFile().deleteOnExit();
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName("python")
+                .setInputSpec("src/test/resources/3_1/response-headers/inline-content.yaml")
+                .addOpenapiNormalizer("DISABLE_ALL", "true")
+                .setOutputDir(output.toString());
+        new DefaultGenerator().opts(config.toClientOptInput()).generate().forEach(File::deleteOnExit);
+        Path api = output.resolve("openapi_client/api/default_api.py");
+        assertFileContains(api, "def parse_read_x_any_header(", "def parse_read_x_one_header(");
+        for (String variant : List.of("any", "one")) {
+            Path model = output.resolve("openapi_client/models/read200_response_x_" + variant + "_header.py");
+            TestUtils.assertFileNotContains(model, "none_type");
+        }
+    }
+
+    @Test
+    public void testJsonResponseHeaderRuntime() throws IOException, InterruptedException {
+        try {
+            if (new ProcessBuilder("python3", "-c", "import urllib3, dateutil; from pydantic import validate_call")
+                    .start().waitFor() != 0) {
+                throw new SkipException("Requires the Python client dependencies");
+            }
+        } catch (IOException ignored) {
+            throw new SkipException("Requires Python 3");
+        }
+        ProcessBuilder test = new ProcessBuilder("python3", "src/test/resources/3_1/python/json-response-header.py");
+        test.environment().merge("PYTHONPATH", generateJsonResponseHeaders().toString(),
+                (existing, generated) -> generated + File.pathSeparator + existing);
+        Process process = test.redirectErrorStream(true).start();
+        String output = new String(process.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+        Assert.assertEquals(process.waitFor(), 0, output);
+    }
 
     @DataProvider(name = "pythonPackagingOptions")
     public Object[][] pythonPackagingOptions() {
@@ -177,6 +236,8 @@ public class PythonClientCodegenTest {
                 "import json",
                 "self.api_client._set_header(_header_params, 'X-Json-Arg', json.dumps(",
                 "self.api_client.sanitize_for_serialization(x_json_arg)",
+                "self.api_client._set_header(_header_params, 'X-Vendor-Json', json.dumps(",
+                "self.api_client.sanitize_for_serialization(x_vendor_json)",
                 "self.api_client._set_header(_header_params, 'X-Plain-Arg', x_plain_arg)");
 
         TestUtils.assertFileNotContains(
