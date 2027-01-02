@@ -178,7 +178,7 @@ apply plugin: 'org.openapi.generator'
 |mergeMode
 |String / Provider<String>
 |`REF`
-|How multiple spec files are merged. `REF` (default) preserves the original behaviour: generates a lightweight index spec where each path is a `$ref` pointing back to its source file — identical to the master behaviour. `DEEP` fully parses and inlines all paths and components into a single self-contained spec, with component deduplication and conflict detection controlled by `mergeConflictStrategy`.
+|`REF` (default) references paths and security schemes in their source files. When security defaults differ, it expands only paths that inherit security and applies each source's requirements to its operations. `DEEP` fully parses and inlines all paths and components into a single self-contained spec, with component deduplication and conflict detection controlled by `mergeConflictStrategy`.
 
 |mergeConflictStrategy
 |String / Provider<String>

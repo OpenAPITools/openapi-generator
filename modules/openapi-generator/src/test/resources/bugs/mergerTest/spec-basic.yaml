@@ -1,0 +1,24 @@
+openapi: 3.0.3
+info:
+  title: Pets
+  version: 1.0.0
+paths:
+  /pets:
+    get:
+      operationId: listPets
+      security:
+        - basicAuth: []
+      responses:
+        '204':
+          description: OK
+  /public:
+    get:
+      operationId: publicOperation
+      responses:
+        '204':
+          description: OK
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic

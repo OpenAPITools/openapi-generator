@@ -3,10 +3,10 @@ package org.openapitools.codegen.config;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
-import com.google.common.collect.ImmutableMap;
 import io.swagger.parser.OpenAPIParser;
 import io.swagger.v3.parser.OpenAPIResolver;
 import io.swagger.v3.core.util.Json;
+import io.swagger.v3.core.util.Json31;
 import io.swagger.v3.core.util.Yaml;
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
@@ -14,17 +14,18 @@ import io.swagger.v3.oas.models.Operation;
 import io.swagger.v3.oas.models.PathItem;
 import io.swagger.v3.oas.models.info.Info;
 import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import io.swagger.v3.oas.models.servers.Server;
 import io.swagger.v3.oas.models.tags.Tag;
 import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.parser.core.models.ParseOptions;
-import org.apache.commons.lang3.ObjectUtils;
 import org.openapitools.codegen.auth.AuthParser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.File;
 import java.io.IOException;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -40,10 +41,9 @@ public class MergedSpecBuilder {
      * Controls how multiple spec files are merged together.
      *
      * <ul>
-     *   <li>{@link #REF} (default) — original behaviour: generates a lightweight "index" spec
-     *       where each path is a {@code $ref} pointing back to the originating spec file.
-     *       Components stay in their original files and are resolved at generation time.
-     *       This preserves backward compatibility.</li>
+     *   <li>{@link #REF} (default) — generates a lightweight index of path and security scheme
+     *       references. When source security defaults differ, paths that inherit security are
+     *       expanded so that the requirements can be applied to their operations.</li>
      *   <li>{@link #DEEP} — opt-in: fully parses and inlines all paths and components into a
      *       single self-contained spec. Detects and handles component/path+method conflicts
      *       according to {@link MergeConflictStrategy}.</li>
@@ -266,9 +266,7 @@ public class MergedSpecBuilder {
                     // Resolve external references into this spec's components (rewriting them to
                     // internal '#/components/...' refs) while keeping path-level parameters where
                     // they are, so the merged output does not contain dangling cross-file refs.
-                    result = new OpenAPIResolver(result, AuthParser.parse(auth), absolutePath,
-                            new OpenAPIResolver.Settings().addParametersToEachOperation(false))
-                            .resolve();
+                    result = resolveReferences(result, absolutePath);
                 }
                 if (specs.isEmpty() && absolutePath.toLowerCase(Locale.ROOT).endsWith(".json")) {
                     isJson = true;
@@ -276,7 +274,7 @@ public class MergedSpecBuilder {
                 if (openapiVersion == null) {
                     openapiVersion = result.getOpenapi();
                 }
-                allServers.addAll(ObjectUtils.defaultIfNull(result.getServers(), Collections.emptyList()));
+                allServers.addAll(Objects.requireNonNullElse(result.getServers(), Collections.emptyList()));
                 specs.add(result);
                 parsedPaths.add(absolutePath);
             } catch (Exception e) {
@@ -292,7 +290,7 @@ public class MergedSpecBuilder {
     }
 
     // -------------------------------------------------------------------------
-    // REF mode — original $ref-based shallow merge (identical to master)
+    // REF mode — $ref-based shallow merge
     // -------------------------------------------------------------------------
 
     private String buildRefMergedSpec(ParsedSpecFiles parsed, String outputDir) {
@@ -301,25 +299,16 @@ public class MergedSpecBuilder {
         // outputDir (e.g. a plain directory name passed from the CLI/Gradle) would otherwise throw.
         Path outDirPath = Paths.get(outputDir).toAbsolutePath().normalize();
 
-        List<SpecWithPaths> allPaths = new ArrayList<>();
-        for (int i = 0; i < parsed.specs.size(); i++) {
-            io.swagger.v3.oas.models.Paths specPaths = parsed.specs.get(i).getPaths();
-            Set<String> pathKeys = specPaths != null ? specPaths.keySet() : Collections.emptySet();
-            // Compute path relative to the output dir so $ref values are correct regardless of
-            // whether the spec files are in the same directory or specified as arbitrary paths.
-            String relPath = outDirPath.relativize(Paths.get(parsed.absolutePaths.get(i)).toAbsolutePath().normalize())
-                    .toString().replace('\\', '/');
-            allPaths.add(new SpecWithPaths(relPath, pathKeys));
-        }
-
-        Map<String, Object> mergedSpec = generateRefMergedSpec(parsed.openapiVersion, allPaths, parsed.allServers);
         String mergedFilename = this.mergeFileName + (parsed.isJson ? ".json" : ".yaml");
         Path mergedFilePath = outDirPath.resolve(mergedFilename);
+        OpenAPI mergedSpec = generateRefMergedSpec(parsed, mergedFilePath);
 
         try {
             Files.createDirectories(outDirPath);
-            ObjectMapper objectMapper = parsed.isJson ? JSON_MAPPER : YAML_MAPPER;
-            Files.write(mergedFilePath, objectMapper.writeValueAsBytes(mergedSpec), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
+            ObjectMapper outputMapper = parsed.isJson ? JSON_MAPPER : YAML_MAPPER;
+            // Serialize the OpenAPI model with Swagger's field mappings, retaining REF's output format.
+            ObjectMapper modelMapper = parsed.openapiVersion.startsWith("3.1") ? Json31.mapper() : Json.mapper();
+            Files.write(mergedFilePath, outputMapper.writeValueAsBytes(modelMapper.valueToTree(mergedSpec)));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -327,46 +316,139 @@ public class MergedSpecBuilder {
         return mergedFilePath.toString();
     }
 
-    private Map<String, Object> generateRefMergedSpec(String openapiVersion, List<SpecWithPaths> allPaths, List<Server> allServers) {
-        Map<String, Object> spec = generateHeader(openapiVersion, mergedFileInfoName, mergedFileInfoDescription, mergedFileInfoVersion, allServers);
-        Map<String, Object> paths = new LinkedHashMap<>();
-        spec.put("paths", paths);
+    /**
+     * Builds a {@link MergeMode#REF} index that preserves each operation's security requirements.
+     * Security requirements identify schemes by name, so the index must reference the schemes
+     * separately from the paths that use them. For duplicate paths, the last source supplies
+     * both the path and its security default.
+     *
+     * @param parsed source specifications and their locations in merge order
+     * @param mergedFile output file against which relative references are computed
+     * @return the merged document before serialization
+     */
+    private OpenAPI generateRefMergedSpec(ParsedSpecFiles parsed, Path mergedFile) {
+        OpenAPI merged = createMergedSpec(parsed.openapiVersion, parsed.allServers);
+        Map<String, List<SecurityRequirement>> securityByPath = new LinkedHashMap<>();
+        Map<String, SecurityScheme> schemeDefinitions = new LinkedHashMap<>();
+        Map<String, SecurityScheme> schemeRefs = new LinkedHashMap<>();
 
-        for (SpecWithPaths specWithPaths : allPaths) {
-            for (String path : specWithPaths.paths) {
-                String encodedPath = path.replace("/", "~1");
-                paths.put(path, ImmutableMap.of("$ref", "./" + specWithPaths.specRelatedPath.replace('\\', '/') + "#/paths/" + encodedPath));
+        for (int i = 0; i < parsed.specs.size(); i++) {
+            OpenAPI source = parsed.specs.get(i);
+            Path file = Paths.get(parsed.absolutePaths.get(i)).toAbsolutePath().normalize();
+            String relativeFile = "./" + mergedFile.getParent().relativize(file).toString().replace('\\', '/');
+            if (source.getPaths() != null) {
+                List<SecurityRequirement> security = Objects.requireNonNullElse(source.getSecurity(), Collections.emptyList());
+                source.getPaths().forEach((path, item) -> {
+                    merged.path(path, new PathItem().$ref(relativeFile + "#/paths/" + path.replace("/", "~1")));
+                    if (item != null && (item.get$ref() != null
+                            || item.readOperations().stream().anyMatch(op -> op.getSecurity() == null))) {
+                        securityByPath.put(path, security);
+                    } else {
+                        securityByPath.remove(path);
+                    }
+                });
+            }
+            if (source.getComponents() != null) {
+                mergeComponentMap(schemeDefinitions, source.getComponents().getSecuritySchemes(), "securityScheme",
+                        (name, scheme) -> {
+                            schemeDefinitions.put(name, scheme);
+                            schemeRefs.put(name, new SecurityScheme().$ref(securitySchemeRef(relativeFile, name, scheme)));
+                        });
             }
         }
 
-        return spec;
+        applyRefSecurity(merged, mergedFile, securityByPath);
+        schemeRefs.forEach(merged::schemaRequirement);
+        return merged;
     }
 
-    private static Map<String, Object> generateHeader(String openapiVersion, String title, String description, String version, List<Server> allServers) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("openapi", openapiVersion);
-        map.put("info", ImmutableMap.of("title", title, "description", description, "version", version));
+    /**
+     * Returns a reference to the scheme from the merged file. Swagger Parser follows only one
+     * external reference for a security scheme, so an existing {@code $ref} must point directly
+     * to its target from the new location.
+     *
+     * @param file source file path relative to the merged file
+     * @param name scheme name in the source document
+     * @param scheme source definition or reference
+     * @return the scheme's {@code $ref} in the merged document
+     */
+    private static String securitySchemeRef(String file, String name, SecurityScheme scheme) {
+        String ref = scheme.get$ref();
+        if (ref == null) {
+            return file + "#/components/securitySchemes/" + name;
+        }
+        if (ref.startsWith("#")) {
+            return file + ref;
+        }
+        if (ref.startsWith("/") || URI.create(ref).isAbsolute()) {
+            return ref;
+        }
+        return file.substring(0, file.lastIndexOf('/') + 1) + ref;
+    }
 
-        Set<ImmutableMap<String, String>> servers = allServers.stream()
+    /**
+     * Keeps a shared security default at the document root. When defaults differ, expands only
+     * paths that inherit a nonempty requirement and applies it to their operations. This keeps
+     * public operations open and preserves references to components used by the expanded paths.
+     *
+     * @param merged index to update before adding security scheme references
+     * @param mergedFile location used to resolve the index's path references
+     * @param securityByPath source defaults for paths that may inherit security, with an empty
+     *                       list representing a source without a security requirement
+     */
+    private void applyRefSecurity(OpenAPI merged, Path mergedFile, Map<String, List<SecurityRequirement>> securityByPath) {
+        Set<List<SecurityRequirement>> defaults = new LinkedHashSet<>(securityByPath.values());
+        if (defaults.size() == 1) {
+            List<SecurityRequirement> security = defaults.iterator().next();
+            if (!security.isEmpty()) {
+                merged.setSecurity(security);
+            }
+        } else if (defaults.size() > 1) {
+            OpenAPI secured = new OpenAPI().openapi(merged.getOpenapi());
+            securityByPath.forEach((path, security) -> {
+                if (!security.isEmpty()) {
+                    secured.path(path, merged.getPaths().get(path));
+                }
+            });
+            OpenAPI resolved = resolveReferences(secured, mergedFile.toUri().toString());
+            merged.setComponents(resolved.getComponents());
+            resolved.getPaths().forEach((path, item) -> {
+                applyDefaultSecurity(item, securityByPath.get(path));
+                merged.path(path, item);
+            });
+        }
+    }
+
+    /**
+     * Initializes either merge mode with the configured metadata, distinct server URLs and empty paths.
+     */
+    private OpenAPI createMergedSpec(String openapiVersion, List<Server> allServers) {
+        OpenAPI merged = new OpenAPI().openapi(openapiVersion);
+        Info info = new Info()
+                .title(mergedFileInfoName)
+                .description(mergedFileInfoDescription)
+                .version(mergedFileInfoVersion);
+        merged.info(info);
+
+        List<String> distinctServerUrls = allServers.stream()
                 .map(Server::getUrl)
+                .filter(Objects::nonNull)
                 .distinct()
-                .map(url -> ImmutableMap.of("url", url))
-                .collect(Collectors.toCollection(LinkedHashSet::new));
-        if (servers.isEmpty()) {
-            servers = Collections.singleton(ImmutableMap.of("url", "http://localhost:8080"));
+                .collect(Collectors.toList());
+        if (distinctServerUrls.isEmpty()) {
+            merged.addServersItem(new Server().url("http://localhost:8080"));
+        } else {
+            distinctServerUrls.forEach(url -> merged.addServersItem(new Server().url(url)));
         }
-        map.put("servers", servers);
-        return map;
+
+        merged.setPaths(new io.swagger.v3.oas.models.Paths());
+        return merged;
     }
 
-    private static class SpecWithPaths {
-        private final String specRelatedPath;
-        private final Set<String> paths;
-
-        private SpecWithPaths(final String specRelatedPath, final Set<String> paths) {
-            this.specRelatedPath = specRelatedPath;
-            this.paths = paths;
-        }
+    /** Resolves references relative to {@code location} while keeping path-level parameters on their paths. */
+    private OpenAPI resolveReferences(OpenAPI spec, String location) {
+        return new OpenAPIResolver(spec, AuthParser.parse(auth), location,
+                new OpenAPIResolver.Settings().addParametersToEachOperation(false)).resolve();
     }
 
     // -------------------------------------------------------------------------
@@ -417,27 +499,7 @@ public class MergedSpecBuilder {
      * key conflicts.</p>
      */
     OpenAPI mergeSpecs(List<OpenAPI> specs, List<Server> allServers) {
-        OpenAPI merged = new OpenAPI();
-        merged.openapi(resolveOutputVersion(specs));
-
-        Info info = new Info()
-                .title(mergedFileInfoName)
-                .description(mergedFileInfoDescription)
-                .version(mergedFileInfoVersion);
-        merged.info(info);
-
-        List<String> distinctServerUrls = allServers.stream()
-                .map(Server::getUrl)
-                .filter(Objects::nonNull)
-                .distinct()
-                .collect(Collectors.toList());
-        if (distinctServerUrls.isEmpty()) {
-            merged.addServersItem(new Server().url("http://localhost:8080"));
-        } else {
-            distinctServerUrls.forEach(url -> merged.addServersItem(new Server().url(url)));
-        }
-
-        merged.setPaths(new io.swagger.v3.oas.models.Paths());
+        OpenAPI merged = createMergedSpec(resolveOutputVersion(specs), allServers);
         merged.setComponents(new Components());
 
         for (OpenAPI spec : specs) {
@@ -670,16 +732,22 @@ public class MergedSpecBuilder {
         if (rootSecurity == null || rootSecurity.isEmpty() || spec.getPaths() == null) {
             return;
         }
-        spec.getPaths().values().forEach(pathItem -> {
-            if (pathItem == null || pathItem.readOperations() == null) {
-                return;
+        spec.getPaths().values().forEach(item -> applyDefaultSecurity(item, rootSecurity));
+    }
+
+    /**
+     * Applies the root default to operations that omit {@code security}. An explicit
+     * {@code security: []} keeps the operation public.
+     */
+    private static void applyDefaultSecurity(PathItem pathItem, List<SecurityRequirement> rootSecurity) {
+        if (pathItem == null || pathItem.readOperations() == null) {
+            return;
+        }
+        for (Operation operation : pathItem.readOperations()) {
+            if (operation.getSecurity() == null) {
+                operation.setSecurity(new ArrayList<>(rootSecurity));
             }
-            for (Operation operation : pathItem.readOperations()) {
-                if (operation.getSecurity() == null) {
-                    operation.setSecurity(new ArrayList<>(rootSecurity));
-                }
-            }
-        });
+        }
     }
 
     /**
