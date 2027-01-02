@@ -1,0 +1,30 @@
+openapi: 3.0.1
+info: { title: Android properties containing dollar signs, version: "1" }
+paths: {}
+components:
+  schemas:
+    PlainItem:
+      type: object
+      properties:
+        $type: { type: string }
+        type: { type: string }
+        foo$bar: { type: string }
+        nam$$e: { type: string }
+    BaseWorkItem:
+      type: object
+      required: [$type]
+      discriminator:
+        propertyName: $type
+      properties:
+        $type: { type: string, readOnly: true }
+    IssueWorkItem:
+      allOf:
+        - $ref: '#/components/schemas/BaseWorkItem'
+        - type: object
+          properties:
+            type:
+              $ref: '#/components/schemas/WorkItemType'
+    WorkItemType:
+      type: object
+      properties:
+        name: { type: string }
