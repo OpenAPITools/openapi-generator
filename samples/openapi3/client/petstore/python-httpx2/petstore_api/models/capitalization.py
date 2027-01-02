@@ -85,14 +85,15 @@ class Capitalization(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "smallCamel": obj.get("smallCamel"),
             "CapitalCamel": obj.get("CapitalCamel"),
             "small_Snake": obj.get("small_Snake"),
             "Capital_Snake": obj.get("Capital_Snake"),
             "SCA_ETH_Flow_Points": obj.get("SCA_ETH_Flow_Points"),
             "ATT_NAME": obj.get("ATT_NAME")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 

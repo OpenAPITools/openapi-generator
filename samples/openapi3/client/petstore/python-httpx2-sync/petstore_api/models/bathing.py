@@ -96,11 +96,12 @@ class Bathing(BaseModel):
         if not isinstance(obj, dict):
             return cls.model_validate(obj)
 
-        _obj = cls.model_validate({
+        _values = {
             "task_name": obj.get("task_name"),
             "function_name": obj.get("function_name"),
             "content": obj.get("content")
-        })
+        }
+        _obj = cls.model_validate({_key: _value for _key, _value in _values.items() if _key in obj or _value is not None})
         return _obj
 
 
