@@ -362,26 +362,30 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
         {{#isArray}}
         {{#items.isArray}}
         {{^items.items.isPrimitiveType}}
+        {{^items.items.isEnumOrRef}}
         # override the default output from pydantic by calling `to_dict()` of each item in {{{name}}} (list of list)
         _items = []
         if self.{{{name}}}:
             for _item_{{{name}}} in self.{{{name}}}:
                 _items.append(
-                     [{{#compatibleWithPythonLegacy}}_to_openapi_value(_inner_item){{/compatibleWithPythonLegacy}}{{^compatibleWithPythonLegacy}}_inner_item.to_dict(){{/compatibleWithPythonLegacy}} if _inner_item is not None else None for _inner_item in _item_{{{name}}}] if _item_{{{name}}} is not None else None
+                     [{{#compatibleWithPythonLegacy}}_to_openapi_value(_inner_item){{/compatibleWithPythonLegacy}}{{^compatibleWithPythonLegacy}}{{^items.items.isContainer}}_inner_item.to_dict(){{/items.items.isContainer}}{{#items.items.isArray}}[{{#items.items.items}}{{>model_to_dict_nested}}{{/items.items.items}} for _v in _inner_item]{{/items.items.isArray}}{{#items.items.isMap}}{_k: {{#items.items.items}}{{>model_to_dict_nested}}{{/items.items.items}} for _k, _v in _inner_item.items()}{{/items.items.isMap}}{{/compatibleWithPythonLegacy}} if _inner_item is not None else None for _inner_item in _item_{{{name}}}] if _item_{{{name}}} is not None else None
                 )
             _dict[{{#lambda.pythonSingleQuotedStringLiteral}}{{{baseName}}}{{/lambda.pythonSingleQuotedStringLiteral}}] = _items
+        {{/items.items.isEnumOrRef}}
         {{/items.items.isPrimitiveType}}
         {{/items.isArray}}
         {{#items.isMap}}
         {{^items.items.isPrimitiveType}}
+        {{^items.items.isEnumOrRef}}
         # override the default output from pydantic by calling `to_dict()` of each item in {{{name}}} (list of dict)
         _items = []
         if self.{{{name}}}:
             for _item_{{{name}}} in self.{{{name}}}:
                 _items.append(
-                     {_inner_key: {{#compatibleWithPythonLegacy}}_to_openapi_value(_inner_value){{/compatibleWithPythonLegacy}}{{^compatibleWithPythonLegacy}}_inner_value.to_dict(){{/compatibleWithPythonLegacy}} if _inner_value is not None else None for _inner_key, _inner_value in _item_{{{name}}}.items()} if _item_{{{name}}} is not None else None
+                     {_inner_key: {{#compatibleWithPythonLegacy}}_to_openapi_value(_inner_value){{/compatibleWithPythonLegacy}}{{^compatibleWithPythonLegacy}}{{^items.items.isContainer}}_inner_value.to_dict(){{/items.items.isContainer}}{{#items.items.isArray}}[{{#items.items.items}}{{>model_to_dict_nested}}{{/items.items.items}} for _v in _inner_value]{{/items.items.isArray}}{{#items.items.isMap}}{_k: {{#items.items.items}}{{>model_to_dict_nested}}{{/items.items.items}} for _k, _v in _inner_value.items()}{{/items.items.isMap}}{{/compatibleWithPythonLegacy}} if _inner_value is not None else None for _inner_key, _inner_value in _item_{{{name}}}.items()} if _item_{{{name}}} is not None else None
                 )
             _dict[{{#lambda.pythonSingleQuotedStringLiteral}}{{{baseName}}}{{/lambda.pythonSingleQuotedStringLiteral}}] = _items
+        {{/items.items.isEnumOrRef}}
         {{/items.items.isPrimitiveType}}
         {{/items.isMap}}
         {{^items.isArray}}
@@ -402,26 +406,30 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
         {{#isMap}}
         {{#items.isArray}}
         {{^items.items.isPrimitiveType}}
+        {{^items.items.isEnumOrRef}}
         # override the default output from pydantic by calling `to_dict()` of each value in {{{name}}} (dict of array)
         _field_dict_of_array = {}
         if self.{{{name}}}:
             for _key_{{{name}}} in self.{{{name}}}:
                 _field_dict_of_array[_key_{{{name}}}] = [
-                    {{#compatibleWithPythonLegacy}}_to_openapi_value(_item){{/compatibleWithPythonLegacy}}{{^compatibleWithPythonLegacy}}_item.to_dict(){{/compatibleWithPythonLegacy}} if _item is not None else None for _item in self.{{{name}}}[_key_{{{name}}}]
+                    {{#compatibleWithPythonLegacy}}_to_openapi_value(_item){{/compatibleWithPythonLegacy}}{{^compatibleWithPythonLegacy}}{{^items.items.isContainer}}_item.to_dict(){{/items.items.isContainer}}{{#items.items.isArray}}[{{#items.items.items}}{{>model_to_dict_nested}}{{/items.items.items}} for _v in _item]{{/items.items.isArray}}{{#items.items.isMap}}{_k: {{#items.items.items}}{{>model_to_dict_nested}}{{/items.items.items}} for _k, _v in _item.items()}{{/items.items.isMap}}{{/compatibleWithPythonLegacy}} if _item is not None else None for _item in self.{{{name}}}[_key_{{{name}}}]
                 ] if self.{{{name}}}[_key_{{{name}}}] is not None else None
             _dict[{{#lambda.pythonSingleQuotedStringLiteral}}{{{baseName}}}{{/lambda.pythonSingleQuotedStringLiteral}}] = _field_dict_of_array
+        {{/items.items.isEnumOrRef}}
         {{/items.items.isPrimitiveType}}
         {{/items.isArray}}
         {{#items.isMap}}
         {{^items.items.isPrimitiveType}}
+        {{^items.items.isEnumOrRef}}
         # override the default output from pydantic by calling `to_dict()` of each value in {{{name}}} (dict of dict)
         _field_dict_of_dict = {}
         if self.{{{name}}}:
             for _key_{{{name}}}, _value_{{{name}}} in self.{{{name}}}.items():
                 _field_dict_of_dict[_key_{{{name}}}] = {
-                    _key: {{#compatibleWithPythonLegacy}}_to_openapi_value(_value){{/compatibleWithPythonLegacy}}{{^compatibleWithPythonLegacy}}_value.to_dict(){{/compatibleWithPythonLegacy}} if _value is not None else None for _key, _value in _value_{{{name}}}.items()
+                    _key: {{#compatibleWithPythonLegacy}}_to_openapi_value(_value){{/compatibleWithPythonLegacy}}{{^compatibleWithPythonLegacy}}{{^items.items.isContainer}}_value.to_dict(){{/items.items.isContainer}}{{#items.items.isArray}}[{{#items.items.items}}{{>model_to_dict_nested}}{{/items.items.items}} for _v in _value]{{/items.items.isArray}}{{#items.items.isMap}}{_k: {{#items.items.items}}{{>model_to_dict_nested}}{{/items.items.items}} for _k, _v in _value.items()}{{/items.items.isMap}}{{/compatibleWithPythonLegacy}} if _value is not None else None for _key, _value in _value_{{{name}}}.items()
                 } if _value_{{{name}}} is not None else None
             _dict[{{#lambda.pythonSingleQuotedStringLiteral}}{{{baseName}}}{{/lambda.pythonSingleQuotedStringLiteral}}] = _field_dict_of_dict
+        {{/items.items.isEnumOrRef}}
         {{/items.items.isPrimitiveType}}
         {{/items.isMap}}
         {{^items.isMap}}
@@ -535,10 +543,23 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
             {{{vendorExtensions.x-py-wire-name-literal}}}: obj.get({{{vendorExtensions.x-py-wire-name-literal}}}){{^-last}},{{/-last}}
             {{/items.items.isPrimitiveType}}
             {{^items.items.isPrimitiveType}}
+            {{#items.items.isContainer}}
+            {{{vendorExtensions.x-py-wire-name-literal}}}: [
+                    {{#items}}{{>model_from_dict_nested}}{{/items}}
+                    for _v in obj[{{{vendorExtensions.x-py-wire-name-literal}}}]
+                ] if obj.get({{{vendorExtensions.x-py-wire-name-literal}}}) is not None else None{{^-last}},{{/-last}}
+            {{/items.items.isContainer}}
+            {{#items.items.isEnumOrRef}}
+            {{{vendorExtensions.x-py-wire-name-literal}}}: obj.get({{{vendorExtensions.x-py-wire-name-literal}}}){{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{^items.items.isContainer}}
+            {{^items.items.isEnumOrRef}}
             {{{vendorExtensions.x-py-wire-name-literal}}}: [
                     [{{{items.items.dataType}}}.from_dict(_inner_item) for _inner_item in _item] if _item is not None else None
                     for _item in obj[{{{vendorExtensions.x-py-wire-name-literal}}}]
                 ] if obj.get({{{vendorExtensions.x-py-wire-name-literal}}}) is not None else None{{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{/items.items.isContainer}}
             {{/items.items.isPrimitiveType}}
             {{/items.isArray}}
             {{#items.isMap}}
@@ -546,10 +567,23 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
             {{{vendorExtensions.x-py-wire-name-literal}}}: obj.get({{{vendorExtensions.x-py-wire-name-literal}}}){{^-last}},{{/-last}}
             {{/items.items.isPrimitiveType}}
             {{^items.items.isPrimitiveType}}
+            {{#items.items.isContainer}}
+            {{{vendorExtensions.x-py-wire-name-literal}}}: [
+                    {{#items}}{{>model_from_dict_nested}}{{/items}}
+                    for _v in obj[{{{vendorExtensions.x-py-wire-name-literal}}}]
+                ] if obj.get({{{vendorExtensions.x-py-wire-name-literal}}}) is not None else None{{^-last}},{{/-last}}
+            {{/items.items.isContainer}}
+            {{#items.items.isEnumOrRef}}
+            {{{vendorExtensions.x-py-wire-name-literal}}}: obj.get({{{vendorExtensions.x-py-wire-name-literal}}}){{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{^items.items.isContainer}}
+            {{^items.items.isEnumOrRef}}
             {{{vendorExtensions.x-py-wire-name-literal}}}: [
                     {_inner_key: {{{items.items.dataType}}}.from_dict(_inner_value) for _inner_key, _inner_value in _item.items()} if _item is not None else None
                     for _item in obj[{{{vendorExtensions.x-py-wire-name-literal}}}]
                 ] if obj.get({{{vendorExtensions.x-py-wire-name-literal}}}) is not None else None{{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{/items.items.isContainer}}
             {{/items.items.isPrimitiveType}}
             {{/items.isMap}}
             {{/items.isContainer}}
@@ -572,6 +606,17 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
             {{^items.isEnumOrRef}}
             {{#items.isContainer}}
             {{#items.isMap}}
+            {{#items.items.isContainer}}
+            {{{vendorExtensions.x-py-wire-name-literal}}}: {
+                    _k: {{#items}}{{>model_from_dict_nested}}{{/items}}
+                    for _k, _v in obj[{{{vendorExtensions.x-py-wire-name-literal}}}].items()
+                } if obj.get({{{vendorExtensions.x-py-wire-name-literal}}}) is not None else None{{^-last}},{{/-last}}
+            {{/items.items.isContainer}}
+            {{#items.items.isEnumOrRef}}
+            {{{vendorExtensions.x-py-wire-name-literal}}}: obj.get({{{vendorExtensions.x-py-wire-name-literal}}}){{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{^items.items.isContainer}}
+            {{^items.items.isEnumOrRef}}
             {{{vendorExtensions.x-py-wire-name-literal}}}: dict(
                 (_k, dict(
                     (_ik, {{{items.items.dataType}}}.from_dict(_iv))
@@ -584,14 +629,29 @@ https://github.com/OpenAPITools/openapi-generator/blob/c84b949df1a9ec04ba75989cb
             )
             if obj.get({{{vendorExtensions.x-py-wire-name-literal}}}) is not None
             else None{{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{/items.items.isContainer}}
             {{/items.isMap}}
             {{#items.isArray}}
+            {{#items.items.isContainer}}
+            {{{vendorExtensions.x-py-wire-name-literal}}}: {
+                    _k: {{#items}}{{>model_from_dict_nested}}{{/items}}
+                    for _k, _v in obj[{{{vendorExtensions.x-py-wire-name-literal}}}].items()
+                } if obj.get({{{vendorExtensions.x-py-wire-name-literal}}}) is not None else None{{^-last}},{{/-last}}
+            {{/items.items.isContainer}}
+            {{#items.items.isEnumOrRef}}
+            {{{vendorExtensions.x-py-wire-name-literal}}}: obj.get({{{vendorExtensions.x-py-wire-name-literal}}}){{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{^items.items.isContainer}}
+            {{^items.items.isEnumOrRef}}
             {{{vendorExtensions.x-py-wire-name-literal}}}: {
                 _k: [{{{items.items.dataType}}}.from_dict(_item) for _item in _v] if _v is not None else None
                 for _k, _v in obj[{{{vendorExtensions.x-py-wire-name-literal}}}].items()
             }
             if obj.get({{{vendorExtensions.x-py-wire-name-literal}}}) is not None
             else None{{^-last}},{{/-last}}
+            {{/items.items.isEnumOrRef}}
+            {{/items.items.isContainer}}
             {{/items.isArray}}
             {{/items.isContainer}}
             {{^items.isContainer}}
