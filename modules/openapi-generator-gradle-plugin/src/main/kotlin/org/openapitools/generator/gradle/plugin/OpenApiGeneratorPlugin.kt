@@ -66,41 +66,47 @@ class OpenApiGeneratorPlugin : Plugin<Project> {
             // custom NORMALIZER_CLASS) so they are forwarded to the code generation worker's
             // classpath, in both "process" and "classloader" workerIsolation modes. Not consumed or
             // published; only resolved by this plugin.
-            val generatorExtraClasspath = configurations.create("openApiGeneratorExtra") {
+            val generatorExtraClasspath = configurations.create("openApiGeneratorExtra").apply {
                 isCanBeConsumed = false
                 isCanBeResolved = true
                 description = "Additional classpath entries (e.g. custom NORMALIZER_CLASS jars) " +
-                        "forwarded to the openApiGenerate worker in both process and classloader isolation."
+                    "forwarded to the openApiGenerate worker in both process and classloader isolation."
             }
 
             tasks.apply {
-                register("openApiGenerators", GeneratorsTask::class.java).configure {
-                    group = pluginGroup
-                    description = "Lists generators available via Open API Generators."
-
-                    include.set(generators.include)
+                register("openApiGenerators", GeneratorsTask::class.java).configure { task ->
+                    task.apply {
+                        group = pluginGroup
+                        description = "Lists generators available via Open API Generators."
+                        include.set(generators.include)
+                    }
                 }
 
-                register("openApiMeta", MetaTask::class.java).configure {
-                    group = pluginGroup
-                    description = "Generates a new generator to be consumed via Open API Generator."
+                register("openApiMeta", MetaTask::class.java).configure { task ->
+                    task.apply {
+                        group = pluginGroup
+                        description = "Generates a new generator to be consumed via Open API Generator."
 
-                    generatorName.set(meta.generatorName)
-                    packageName.set(meta.packageName)
-                    outputFolder.set(meta.outputFolder)
+                        generatorName.set(meta.generatorName)
+                        packageName.set(meta.packageName)
+                        outputFolder.set(meta.outputFolder)
+                    }
                 }
 
-                register("openApiValidate", ValidateTask::class.java).configure {
-                    group = pluginGroup
-                    description = "Validates an Open API 2.0 or 3.x specification document."
+                register("openApiValidate", ValidateTask::class.java).configure { task ->
+                    task.apply {
+                        group = pluginGroup
+                        description = "Validates an Open API 2.0 or 3.x specification document."
 
-                    inputSpec.set(validate.inputSpec)
-                    remoteInputSpec.set(validate.remoteInputSpec)
-                    recommend.set(validate.recommend)
-                    treatWarningsAsErrors.set(validate.treatWarningsAsErrors)
+                        inputSpec.set(validate.inputSpec)
+                        remoteInputSpec.set(validate.remoteInputSpec)
+                        recommend.set(validate.recommend)
+                        treatWarningsAsErrors.set(validate.treatWarningsAsErrors)
+                    }
                 }
 
-                register("openApiGenerate", GenerateTask::class.java).configure {
+                register("openApiGenerate", GenerateTask::class.java).configure { task ->
+                task.apply {
                     group = pluginGroup
                     description =
                         "Generate code via Open API Tools Generator for Open API 2.0 or 3.x specification documents."
@@ -186,8 +192,10 @@ class OpenApiGeneratorPlugin : Plugin<Project> {
                     generateRecursiveDependentModels.set(generate.generateRecursiveDependentModels)
                     workerIsolation.set(generate.workerIsolation)
                     maxWorkerHeapSize.set(generate.maxWorkerHeapSize)
+
                     generatorClasspath.from(generatorExtraClasspath)
                     generatorClasspath.from(generate.generatorClasspath)
+                    }   
                 }
             }
         }

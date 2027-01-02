@@ -21,9 +21,6 @@ import org.gradle.api.file.ConfigurableFileCollection
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFile
 import org.gradle.api.file.RegularFileProperty
-import org.gradle.kotlin.dsl.listProperty
-import org.gradle.kotlin.dsl.mapProperty
-import org.gradle.kotlin.dsl.property
 import org.openapitools.generator.gradle.plugin.utils.isRemoteUri
 import java.io.File
 
@@ -36,23 +33,23 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * The verbosity of generation
      */
-    val verbose = project.objects.property<Boolean>()
+    val verbose = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Whether generation should run in quiet mode.
      */
-    val quiet = project.objects.property<Boolean>()
+    val quiet = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Whether an input specification should be validated upon generation.
      * Defaults to `true`.
      */
-    val validateSpec = project.objects.property<Boolean>()
+    val validateSpec = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * The name of the generator which will handle codegen. (see "openApiGenerators" task)
      */
-    val generatorName = project.objects.property<String>()
+    val generatorName = project.objects.property(String::class.java)
 
     /**
      * The output target directory into which code will be generated.
@@ -120,38 +117,38 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      *
      * Default false.
      */
-    val inputSpecRootDirectorySkipMerge = project.objects.property<Boolean>()
+    val inputSpecRootDirectorySkipMerge = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * The name of the merged spec file produced when [inputSpecRootDirectory] is used.
      * Defaults to `"merged"`.
      */
-    val mergedFileName = project.objects.property<String>()
+    val mergedFileName = project.objects.property(String::class.java)
 
     /**
      * Title placed in the `info.title` field of the merged spec. Defaults to `"merged spec"`.
      * Only used when [inputSpecRootDirectory] is set.
      */
-    val mergedFileInfoName = project.objects.property<String>()
+    val mergedFileInfoName = project.objects.property(String::class.java)
 
     /**
      * Description placed in the `info.description` field of the merged spec. Defaults to `"merged spec"`.
      * Only used when [inputSpecRootDirectory] is set.
      */
-    val mergedFileInfoDescription = project.objects.property<String>()
+    val mergedFileInfoDescription = project.objects.property(String::class.java)
 
     /**
      * Version placed in the `info.version` field of the merged spec. Defaults to `"1.0.0"`.
      * Only used when [inputSpecRootDirectory] is set.
      */
-    val mergedFileInfoVersion = project.objects.property<String>()
+    val mergedFileInfoVersion = project.objects.property(String::class.java)
 
     /**
      * How multiple spec files are merged. Accepted values: "REF" (default, original $ref-based
      * shallow merge, backward-compatible) or "DEEP" (full inline merge with component
      * deduplication and conflict detection).
      */
-    val mergeMode = project.objects.property<String>()
+    val mergeMode = project.objects.property(String::class.java)
 
     /**
      * Strategy when two specs define the same component name or path+method with conflicting
@@ -159,12 +156,12 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * log a warning) or "FAIL" (throw an exception and abort the build). Only applies when
      * mergeMode is "DEEP".
      */
-    val mergeConflictStrategy = project.objects.property<String>()
+    val mergeConflictStrategy = project.objects.property(String::class.java)
 
     /**
      * The remote Open API 2.0/3.x specification URL location.
      */
-    val remoteInputSpec = project.objects.property<String>()
+    val remoteInputSpec = project.objects.property(String::class.java)
 
     /**
      * The template directory holding a custom template.
@@ -174,18 +171,18 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * The template location (which may be a directory or a classpath location) holding custom templates.
      */
-    val templateResourcePath = project.objects.property<String>()
+    val templateResourcePath = project.objects.property(String::class.java)
 
     /**
      * Adds authorization headers when fetching the OpenAPI definitions remotely.
      * Pass in a URL-encoded string of name:header with a comma separating multiple values
      */
-    val auth = project.objects.property<String>()
+    val auth = project.objects.property(String::class.java)
 
     /**
      * Sets specified global properties.
      */
-    val globalProperties = project.objects.mapProperty<String, String>()
+    val globalProperties = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Path to json configuration file.
@@ -197,82 +194,82 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * Specifies if the existing files should be overwritten during the generation.
      */
-    val skipOverwrite = project.objects.property<Boolean>()
+    val skipOverwrite = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Package for generated classes (where supported)
      */
-    val packageName = project.objects.property<String>()
+    val packageName = project.objects.property(String::class.java)
 
     /**
      * Package for generated api classes
      */
-    val apiPackage = project.objects.property<String>()
+    val apiPackage = project.objects.property(String::class.java)
 
     /**
      * Package for generated models
      */
-    val modelPackage = project.objects.property<String>()
+    val modelPackage = project.objects.property(String::class.java)
 
     /**
      * Prefix that will be prepended to all model names. Default is the empty string.
      */
-    val modelNamePrefix = project.objects.property<String>()
+    val modelNamePrefix = project.objects.property(String::class.java)
 
     /**
      * Suffix that will be appended to all model names. Default is the empty string.
      */
-    val modelNameSuffix = project.objects.property<String>()
+    val modelNameSuffix = project.objects.property(String::class.java)
 
     /**
      * Suffix that will be appended to all api names. Default is the empty string.
      */
-    val apiNameSuffix = project.objects.property<String>()
+    val apiNameSuffix = project.objects.property(String::class.java)
 
     /**
      * Sets instantiation type mappings.
      */
-    val instantiationTypes = project.objects.mapProperty<String, String>()
+    val instantiationTypes = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Sets mappings between OpenAPI spec types and generated code types.
      */
-    val typeMappings = project.objects.mapProperty<String, String>()
+    val typeMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Sets additional properties that can be referenced by the mustache templates.
      */
-    val additionalProperties = project.objects.mapProperty<String, Any>()
+    val additionalProperties = project.objects.mapProperty(String::class.java, Any::class.java)
 
     /**
      * Sets server variable for server URL template substitution, in the format of name=value,name=value.
      */
-    val serverVariables = project.objects.mapProperty<String, String>()
+    val serverVariables = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies additional language specific primitive types in the format of type1,type2,type3,type3. For example: String,boolean,Boolean,Double.
      */
-    val languageSpecificPrimitives = project.objects.listProperty<String>()
+    val languageSpecificPrimitives = project.objects.listProperty(String::class.java)
 
     /**
      * Specifies .openapi-generator-ignore list in the form of relative/path/to/file1,relative/path/to/file2. For example: README.md,pom.xml.
      */
-    val openapiGeneratorIgnoreList = project.objects.listProperty<String>()
+    val openapiGeneratorIgnoreList = project.objects.listProperty(String::class.java)
 
     /**
      * Specifies mappings between a given class and the import that should be used for that class.
      */
-    val importMappings = project.objects.mapProperty<String, String>()
+    val importMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies mappings between a given schema and the new one
      */
-    val schemaMappings = project.objects.mapProperty<String, String>()
+    val schemaMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies mappings between an inline schema name and the new name
      */
-    val inlineSchemaNameMappings = project.objects.mapProperty<String, String>()
+    val inlineSchemaNameMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Key/value options controlling how inline schemas are handled during generation.
@@ -281,32 +278,32 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * `ARRAY_ITEMS_SUFFIX`, `MAP_ITEMS_SUFFIX`. Run `config-help -g {generatorName}` for the
      * full list of supported options.
      */
-    val inlineSchemaOptions = project.objects.mapProperty<String, String>()
+    val inlineSchemaOptions = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies mappings between a property name and the new name
      */
-    val nameMappings = project.objects.mapProperty<String, String>()
+    val nameMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies mappings between a parameter name and the new name
      */
-    val parameterNameMappings = project.objects.mapProperty<String, String>()
+    val parameterNameMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies mappings between a model name and the new name
      */
-    val modelNameMappings = project.objects.mapProperty<String, String>()
+    val modelNameMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies mappings between an enum name and the new name
      */
-    val enumNameMappings = project.objects.mapProperty<String, String>()
+    val enumNameMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies mappings between an operation id name and the new name
      */
-    val operationIdNameMappings = project.objects.mapProperty<String, String>()
+    val operationIdNameMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Key/value rules passed to the OpenAPI normalizer, which pre-processes the parsed spec
@@ -321,62 +318,62 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * configuration) so it is resolvable by the code generation worker in both `workerIsolation`
      * modes; otherwise it will fail to load with a `ClassNotFoundException`.
      */
-    val openapiNormalizer = project.objects.mapProperty<String, String>()
+    val openapiNormalizer = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Root package for generated code.
      */
-    val invokerPackage = project.objects.property<String>()
+    val invokerPackage = project.objects.property(String::class.java)
 
     /**
      * GroupId in generated pom.xml/build.gradle.kts or other build script. Language-specific conversions occur in non-jvm generators.
      */
-    val groupId = project.objects.property<String>()
+    val groupId = project.objects.property(String::class.java)
 
     /**
      * ArtifactId in generated pom.xml/build.gradle.kts or other build script. Language-specific conversions occur in non-jvm generators.
      */
-    val id = project.objects.property<String>()
+    val id = project.objects.property(String::class.java)
 
     /**
      * Artifact version in generated pom.xml/build.gradle.kts or other build script. Language-specific conversions occur in non-jvm generators.
      */
-    val version = project.objects.property<String>()
+    val version = project.objects.property(String::class.java)
 
     /**
      * Reference the library template (sub-template) of a generator.
      */
-    val library = project.objects.property<String>()
+    val library = project.objects.property(String::class.java)
 
     /**
      * Git host, e.g. gitlab.com.
      */
-    val gitHost = project.objects.property<String>()
+    val gitHost = project.objects.property(String::class.java)
 
     /**
      * Git user ID, e.g. openapitools.
      */
-    val gitUserId = project.objects.property<String>()
+    val gitUserId = project.objects.property(String::class.java)
 
     /**
      * Git repo ID, e.g. openapi-generator.
      */
-    val gitRepoId = project.objects.property<String>()
+    val gitRepoId = project.objects.property(String::class.java)
 
     /**
      * Release note, default to 'Minor update'.
      */
-    val releaseNote = project.objects.property<String>()
+    val releaseNote = project.objects.property(String::class.java)
 
     /**
      * HTTP user agent, e.g. codegen_csharp_api_client, default to 'OpenAPI-Generator/{packageVersion}/{language}'
      */
-    val httpUserAgent = project.objects.property<String>()
+    val httpUserAgent = project.objects.property(String::class.java)
 
     /**
      * Specifies how a reserved name should be escaped to. Otherwise, the default _<name> is used.
      */
-    val reservedWordsMappings = project.objects.mapProperty<String, String>()
+    val reservedWordsMappings = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Specifies an override location for the .openapi-generator-ignore file. Most useful on initial generation.
@@ -386,12 +383,12 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
     /**
      * Remove prefix of operationId, e.g. config_getId => getId
      */
-    val removeOperationIdPrefix = project.objects.property<Boolean>()
+    val removeOperationIdPrefix = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Skip examples defined in the operation
      */
-    val skipOperationExample = project.objects.property<Boolean>()
+    val skipOperationExample = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines which API-related files should be generated. This allows you to create a subset of generated files (or none at all).
@@ -400,7 +397,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      *   in others being disabled. That is, OpenAPI Generator considers any one of these to define a subset of generation.
      *   For more control over generation of individual files, configure an ignore file and refer to it via [ignoreFileOverride].
      */
-    val apiFilesConstrainedTo = project.objects.listProperty<String>()
+    val apiFilesConstrainedTo = project.objects.listProperty(String::class.java)
 
     /**
      * Defines which model-related files should be generated. This allows you to create a subset of generated files (or none at all).
@@ -409,7 +406,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      *   in others being disabled. That is, OpenAPI Generator considers any one of these to define a subset of generation.
      *   For more control over generation of individual files, configure an ignore file and refer to it via [ignoreFileOverride].
      */
-    val modelFilesConstrainedTo = project.objects.listProperty<String>()
+    val modelFilesConstrainedTo = project.objects.listProperty(String::class.java)
 
     /**
      * Defines which supporting files should be generated. This allows you to create a subset of generated files (or none at all).
@@ -421,7 +418,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      *   in others being disabled. That is, OpenAPI Generator considers any one of these to define a subset of generation.
      *   For more control over generation of individual files, configure an ignore file and refer to it via [ignoreFileOverride].
      */
-    val supportingFilesConstrainedTo = project.objects.listProperty<String>()
+    val supportingFilesConstrainedTo = project.objects.listProperty(String::class.java)
 
     /**
      * Defines whether model-related _test_ files should be generated.
@@ -432,7 +429,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * refer to it via [ignoreFileOverride].
      * Defaults to `true`.
      */
-    val generateModelTests = project.objects.property<Boolean>()
+    val generateModelTests = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines whether model-related _documentation_ files should be generated.
@@ -443,7 +440,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * refer to it via [ignoreFileOverride].
      * Defaults to `true`.
      */
-    val generateModelDocumentation = project.objects.property<Boolean>()
+    val generateModelDocumentation = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines whether api-related _test_ files should be generated.
@@ -454,7 +451,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * refer to it via [ignoreFileOverride].
      * Defaults to `true`.
      */
-    val generateApiTests = project.objects.property<Boolean>()
+    val generateApiTests = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines whether api-related _documentation_ files should be generated.
@@ -465,12 +462,12 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * refer to it via [ignoreFileOverride].
      * Defaults to `true`.
      */
-    val generateApiDocumentation = project.objects.property<Boolean>()
+    val generateApiDocumentation = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * To write all log messages (not just errors) to STDERR. Defaults to `false`.
      */
-    val logToStderr = project.objects.property<Boolean>()
+    val logToStderr = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * To enable the file post-processing hook. This enables executing an external post-processor (usually a linter program).
@@ -479,13 +476,13 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * generator does not support this functionality.
      * Defaults to `false`.
      */
-    val enablePostProcessFile = project.objects.property<Boolean>()
+    val enablePostProcessFile = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * To skip spec validation. When true, we will skip the default behavior of validating a spec before generation.
      * Defaults to `false`.
      */
-    val skipValidateSpec = project.objects.property<Boolean>()
+    val skipValidateSpec = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * To generate alias (array, list, map) as model. When false, top-level objects defined as array, list, or map will result in those
@@ -493,42 +490,42 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * When true, A model representation either containing or extending the array,list,map (depending on specific generator implementation) will be generated.
      * Defaults to `false`.
      */
-    val generateAliasAsModel = project.objects.property<Boolean>()
+    val generateAliasAsModel = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * A map of options specific to a generator.
      */
-    val configOptions = project.objects.mapProperty<String, String>()
+    val configOptions = project.objects.mapProperty(String::class.java, String::class.java)
 
     /**
      * Templating engine: "mustache" (default) or "handlebars" (beta)
      */
-    val engine = project.objects.property<String>()
+    val engine = project.objects.property(String::class.java)
 
     /**
      * Defines whether the output dir should be cleaned up before generating the output.
      * Defaults to `false`.
      */
-    val cleanupOutput = project.objects.property<Boolean>()
+    val cleanupOutput = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Defines whether the generator should run in dry-run mode.
      * Defaults to `false`.
      */
-    val dryRun = project.objects.property<Boolean>()
+    val dryRun = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * When `true`, applies strict validation against the OpenAPI specification, failing on any deviation.
      * When not set, any value from [configFile] is used; the generator's own default is `false`.
      */
-    val strictSpec = project.objects.property<Boolean>()
+    val strictSpec = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * When `true`, only writes output files that have changed relative to an existing generated output.
      * Reduces unnecessary file churn in version control.
      * When not set, any value from [configFile] is used; the generator's own default is `false`.
      */
-    val minimalUpdate = project.objects.property<Boolean>()
+    val minimalUpdate = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * When `true`, recursively generates all models that the selected models depend on,
@@ -536,7 +533,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * Only relevant when [modelFilesConstrainedTo] is configured.
      * When not set, any value from [configFile] is used; the generator's own default is `false`.
      */
-    val generateRecursiveDependentModels = project.objects.property<Boolean>()
+    val generateRecursiveDependentModels = project.objects.property(Boolean::class.javaObjectType)
 
     /**
      * Controls how the code generation worker is isolated from the Gradle daemon.
@@ -550,7 +547,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      *   classpath, so the JVM startup cost is typically paid only once per parallel slot.
      *   Best for projects with many generation tasks.
      */
-    val workerIsolation = project.objects.property<String>()
+    val workerIsolation = project.objects.property(String::class.java)
 
     /**
      * Maximum heap size for the worker process when [workerIsolation] is "process" (e.g. "512m", "1g").
@@ -558,7 +555,7 @@ open class OpenApiGeneratorGenerateExtension(private val project: Project) {
      * When not set, the JVM uses ergonomic defaults (typically based on available system memory).
      * Only set this if you hit OutOfMemoryError during generation of unusually large specs.
      */
-    val maxWorkerHeapSize = project.objects.property<String>()
+    val maxWorkerHeapSize = project.objects.property(String::class.java)
 
     /**
      * Additional classpath entries (jars, class directories, project outputs) made visible to the

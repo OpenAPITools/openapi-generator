@@ -19,7 +19,6 @@ package org.openapitools.generator.gradle.plugin.extensions
 import org.gradle.api.Project
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
-import org.gradle.kotlin.dsl.property
 import org.openapitools.generator.gradle.plugin.utils.isRemoteUri
 import java.io.File
 
@@ -37,19 +36,19 @@ open class OpenApiGeneratorValidateExtension(private val project: Project) {
     /**
      * The remote input specification to validate. Supports URLs/URIs.
      */
-    val remoteInputSpec: Property<String> = project.objects.property()
+    val remoteInputSpec: Property<String> = project.objects.property(String::class.java)
 
     /**
      * Whether to offer recommendations related to the validated specification document.
      * Defaults to `true`.
      */
-    val recommend: Property<Boolean> = project.objects.property<Boolean>().convention(true)
+    val recommend: Property<Boolean> = project.objects.property(Boolean::class.javaObjectType).convention(true)
 
     /**
      * Whether to treat warnings as errors and fail the task.
      * Defaults to `false`.
      */
-    val treatWarningsAsErrors: Property<Boolean> = project.objects.property<Boolean>().convention(false)
+    val treatWarningsAsErrors: Property<Boolean> = project.objects.property(Boolean::class.javaObjectType).convention(false)
 
     // ========================================================================
     // Backwards-compatibility bridge setter for Groovy DSL

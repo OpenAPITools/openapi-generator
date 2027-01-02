@@ -688,10 +688,8 @@ class GenerateTaskDslTest : TestBase() {
     }
 
     @DataProvider(name = "gradle_version_provider")
-    private fun gradleVersionProvider(): Array<Array<String>> = arrayOf(
-        arrayOf("8.14.4"),
-        arrayOf("8.5"),
-    )
+    private fun gradleVersionOnlyProvider(): Array<Array<String>> =
+        getCompatibleGradleVersions().map { arrayOf(it) }.toTypedArray()
 
     @Test(dataProvider = "gradle_version_provider")
     fun `test implicit task wiring from producer task to generator`(gradleVersion: String) {
