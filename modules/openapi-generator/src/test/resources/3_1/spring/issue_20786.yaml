@@ -1,0 +1,33 @@
+openapi: 3.1.1
+info:
+  title: EventGraph API
+  version: 1.0.0
+paths:
+  /graph:
+    get:
+      operationId: getGraph
+      responses:
+        '200':
+          description: Event graph
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SomeDTO'
+components:
+  schemas:
+    SomeDTO:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            $ref: '#/components/schemas/NodeDTO'
+          example:
+            - name: Node1
+            - name: Node2
+            - name: Node3
+    NodeDTO:
+      type: object
+      properties:
+        name:
+          type: string

@@ -399,6 +399,16 @@ public class SpringCodegenTest {
     }
 
     @Test
+    public void arrayPropertyExampleIsJsonInSchemaAnnotation() throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_1/spring/issue_20786.yaml", SPRING_BOOT);
+
+        JavaFileAssert.assertThat(files.get("SomeDTO.java"))
+                .assertMethod("getNodes")
+                .hasAnnotation("Schema", Map.of("example",
+                        "\"[{\\\"name\\\":\\\"Node1\\\"}, {\\\"name\\\":\\\"Node2\\\"}, {\\\"name\\\":\\\"Node3\\\"}]\""));
+    }
+
+    @Test
     public void exampleStringEscapesQuotesAndBackslashes() throws IOException {
         final SpringCodegen codegen = new SpringCodegen();
         final Map<String, File> files = generateFiles(codegen, "src/test/resources/3_0/spring/example-string-escaping.yaml");

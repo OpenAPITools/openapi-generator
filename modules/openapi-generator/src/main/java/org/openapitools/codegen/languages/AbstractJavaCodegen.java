@@ -17,7 +17,12 @@
 
 package org.openapitools.codegen.languages;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.util.DefaultPrettyPrinter;
+import com.fasterxml.jackson.core.util.Separators;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.ObjectWriter;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableMap;
@@ -89,6 +94,17 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
     private final Logger LOGGER = LoggerFactory.getLogger(AbstractJavaCodegen.class);
     private static final String ARTIFACT_VERSION_DEFAULT_VALUE = "1.0.0";
     private static final ZoneId UTC = ZoneId.of("UTC");
+
+    // Keep the spaces between array elements without adding indentation or line breaks.
+    // Swagger's JSON mapper omits explicit null values in example maps.
+    private static final ObjectWriter EXAMPLE_WRITER = new ObjectMapper().writer(
+            new DefaultPrettyPrinter(Separators.createDefaultInstance()
+                    .withArrayValueSpacing(Separators.Spacing.AFTER)
+                    .withObjectFieldValueSpacing(Separators.Spacing.NONE)
+                    .withArrayEmptySeparator("")
+                    .withObjectEmptySeparator(""))
+                    .withArrayIndenter(DefaultPrettyPrinter.NopIndenter.instance)
+                    .withObjectIndenter(DefaultPrettyPrinter.NopIndenter.instance));
 
     // set on properties/models whose integer schema is widened to BigInteger (see getWidenedIntegerType)
     private static final String X_IS_BIG_INTEGER = "x-is-big-integer";
@@ -2753,15 +2769,23 @@ public abstract class AbstractJavaCodegen extends DefaultCodegen implements Code
 
     @Override
     public String toExampleValue(Schema p) {
-        if (p.getExample() != null) {
-            if (p.getExample() instanceof Date) {
-                Date date = (Date) p.getExample();
-                return DateTimeFormatter.ISO_LOCAL_DATE.format(ZonedDateTime.ofInstant(date.toInstant(), UTC));
-            }
-            return escapeText(p.getExample().toString());
-        } else {
+        Object example = p.getExample();
+        if (example == null) {
             return null;
         }
+        if (example instanceof Date) {
+            Date date = (Date) example;
+            return DateTimeFormatter.ISO_LOCAL_DATE.format(ZonedDateTime.ofInstant(date.toInstant(), UTC));
+        }
+        // The OpenAPI 3.1 parser can return Java collections and maps instead of JSON nodes.
+        if (example instanceof Collection<?> || example instanceof Map<?, ?>) {
+            try {
+                return escapeText(EXAMPLE_WRITER.writeValueAsString(example));
+            } catch (JsonProcessingException e) {
+                throw new IllegalArgumentException("Unable to serialize schema example as JSON", e);
+            }
+        }
+        return escapeText(example.toString());
     }
 
     @Override
