@@ -221,9 +221,12 @@ public class PetApi {
   public CompletableFuture<ApiResponse<Pet>> addPetWithHttpInfo(@javax.annotation.Nonnull Pet pet, Map<String, String> headers) throws ApiException {
     try {
       HttpRequest.Builder localVarRequestBuilder = addPetRequestBuilder(pet, headers);
+      // Read the body on the HttpClient's executor so the stage below does not
+      // block a ForkJoinPool.commonPool() thread.
       return memberVarHttpClient.sendAsync(
           localVarRequestBuilder.build(),
-          HttpResponse.BodyHandlers.ofInputStream()).thenComposeAsync(localVarResponse -> {
+          localVarResponseInfo -> HttpResponse.BodySubscribers.<byte[], InputStream>mapping(
+              HttpResponse.BodySubscribers.ofByteArray(), ByteArrayInputStream::new)).thenComposeAsync(localVarResponse -> {
             if (memberVarAsyncResponseInterceptor != null) {
               memberVarAsyncResponseInterceptor.accept(localVarResponse);
             }

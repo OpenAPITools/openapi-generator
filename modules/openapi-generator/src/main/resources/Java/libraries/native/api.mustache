@@ -543,9 +543,14 @@ public class {{classname}} {
     {{#asyncNative}}
     try {
       HttpRequest.Builder localVarRequestBuilder = {{operationId}}RequestBuilder({{#allParams}}{{paramName}}{{^-last}}, {{/-last}}{{/allParams}}{{#hasParams}}, {{/hasParams}}headers);
+      {{^isResponseFile}}
+      // Read the body on the HttpClient's executor so the stage below does not
+      // block a ForkJoinPool.commonPool() thread.
+      {{/isResponseFile}}
       return memberVarHttpClient.sendAsync(
           localVarRequestBuilder.build(),
-          HttpResponse.BodyHandlers.ofInputStream()).thenComposeAsync(localVarResponse -> {
+          {{#isResponseFile}}HttpResponse.BodyHandlers.ofInputStream(){{/isResponseFile}}{{^isResponseFile}}localVarResponseInfo -> HttpResponse.BodySubscribers.<byte[], InputStream>mapping(
+              HttpResponse.BodySubscribers.ofByteArray(), ByteArrayInputStream::new){{/isResponseFile}}).thenComposeAsync(localVarResponse -> {
             if (memberVarAsyncResponseInterceptor != null) {
               {{#useUnaryInterceptor}}
               localVarResponse = memberVarAsyncResponseInterceptor.apply(localVarResponse);
