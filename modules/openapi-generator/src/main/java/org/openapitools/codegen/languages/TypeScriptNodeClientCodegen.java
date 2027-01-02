@@ -50,11 +50,15 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
     private final Logger LOGGER = LoggerFactory.getLogger(TypeScriptNodeClientCodegen.class);
 
     public static final String NPM_REPOSITORY = "npmRepository";
+    public static final String GENERATE_FORM_ENUMS_AS_UNION = "generateFormEnumsAsUnion";
+    public static final String GENERATE_FORM_ENUMS_AS_UNION_DESC = "Generate inline enums of form parameters as a union of the allowed values, like the enums of other parameters, instead of string or number.";
     private static final String DEFAULT_MODEL_FILENAME_DIRECTORY_PREFIX = "./";
     private static final String DEFAULT_MODEL_IMPORT_DIRECTORY_PREFIX = "../";
 
     @Getter @Setter
     protected String npmRepository = null;
+    @Setter
+    protected boolean generateFormEnumsAsUnion = false;
     protected String apiSuffix = "Api";
 
     public TypeScriptNodeClientCodegen() {
@@ -84,7 +88,7 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
 
         supportModelPropertyNaming(CodegenConstants.MODEL_PROPERTY_NAMING_TYPE.camelCase);
         this.cliOptions.add(new CliOption(NPM_REPOSITORY, "Use this property to set an url your private npmRepo in the package.json"));
-
+        this.cliOptions.add(CliOption.newBoolean(GENERATE_FORM_ENUMS_AS_UNION, GENERATE_FORM_ENUMS_AS_UNION_DESC, false));
     }
 
     @Override
@@ -115,6 +119,15 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
             return "Buffer";
         }
         return super.getTypeDeclaration(p);
+    }
+
+    @Override
+    public CodegenParameter fromFormProperty(String name, Schema propertySchema, Set<String> imports) {
+        CodegenParameter parameter = super.fromFormProperty(name, propertySchema, imports);
+        if (generateFormEnumsAsUnion && parameter.isEnum) {
+            parameter.dataType = getTypeDeclarationWithEnumUnions(unaliasSchema(propertySchema));
+        }
+        return parameter;
     }
 
     @Override
@@ -264,6 +277,7 @@ public class TypeScriptNodeClientCodegen extends AbstractTypeScriptClientCodegen
     @Override
     public void processOpts() {
         super.processOpts();
+        convertPropertyToBooleanAndWriteBack(GENERATE_FORM_ENUMS_AS_UNION, this::setGenerateFormEnumsAsUnion);
         supportingFiles.add(new SupportingFile("models.mustache", modelPackage().replace('.', File.separatorChar), "models.ts"));
         supportingFiles.add(new SupportingFile("api-all.mustache", apiPackage().replace('.', File.separatorChar), "apis.ts"));
         supportingFiles.add(new SupportingFile("api.mustache", getIndexDirectory(), "api.ts"));

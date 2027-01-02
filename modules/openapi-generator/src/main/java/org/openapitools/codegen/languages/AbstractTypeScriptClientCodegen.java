@@ -700,20 +700,8 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
 
     @Override
     public String getTypeDeclaration(Schema p) {
-        if (ModelUtils.isArraySchema(p)) {
-            Schema<?> items = ModelUtils.getSchemaItems(p);
-            String postfix = "";
-            if (isNullableItem(items)) {
-                postfix = " | null";
-            }
-            return getSchemaType(p) + "<" + getTypeDeclaration(unaliasSchema(items)) + postfix + ">";
-        } else if (ModelUtils.isMapSchema(p)) {
-            Schema<?> inner = getSchemaAdditionalProperties(p);
-            String nullSafeSuffix = getNullSafeAdditionalProps() ? " | undefined" : "";
-            if (isNullableItem(inner)) {
-                nullSafeSuffix += " | null";
-            }
-            return "{ [key: string]: " + getTypeDeclaration(unaliasSchema(inner)) + nullSafeSuffix + "; }";
+        if (ModelUtils.isArraySchema(p) || ModelUtils.isMapSchema(p)) {
+            return getContainerTypeDeclaration(p, this::getTypeDeclaration);
         } else if (ModelUtils.isFileSchema(p)) {
             return "File";
         } else if (ModelUtils.isBinarySchema(p)) {
@@ -721,6 +709,45 @@ public abstract class AbstractTypeScriptClientCodegen extends DefaultCodegen imp
         }
 
         return super.getTypeDeclaration(p);
+    }
+
+    /**
+     * Same as {@link #getTypeDeclaration(Schema)}, but with a literal union in place of the type of an inline enum.
+     * Example output: Array&lt;'a' | 'b' | null&gt;
+     */
+    protected String getTypeDeclarationWithEnumUnions(Schema<?> p) {
+        if (ModelUtils.isArraySchema(p) || ModelUtils.isMapSchema(p)) {
+            return getContainerTypeDeclaration(p, this::getTypeDeclarationWithEnumUnions);
+        }
+
+        String type = getTypeDeclaration(p);
+        if (ModelUtils.isEnumSchema(p) && ("string".equals(type) || "number".equals(type))) {
+            // a null value is left out, getContainerTypeDeclaration adds null for nullable items
+            List<?> values = p.getEnum().stream().filter(Objects::nonNull).collect(Collectors.toList());
+            // for some formats the parser returns objects, e.g. a Date, and their toString() is not the enum value
+            if (!values.isEmpty() && values.stream().allMatch(value -> value instanceof String || value instanceof Number)) {
+                return enumValuesToEnumTypeUnion(values.stream().map(String::valueOf).collect(Collectors.toList()), type);
+            }
+        }
+        return type;
+    }
+
+    private String getContainerTypeDeclaration(Schema<?> p, Function<Schema<?>, String> innerTypeDeclaration) {
+        if (ModelUtils.isArraySchema(p)) {
+            Schema<?> items = ModelUtils.getSchemaItems(p);
+            String postfix = "";
+            if (isNullableItem(items)) {
+                postfix = " | null";
+            }
+            return getSchemaType(p) + "<" + innerTypeDeclaration.apply(unaliasSchema(items)) + postfix + ">";
+        }
+
+        Schema<?> inner = getSchemaAdditionalProperties(p);
+        String nullSafeSuffix = getNullSafeAdditionalProps() ? " | undefined" : "";
+        if (isNullableItem(inner)) {
+            nullSafeSuffix += " | null";
+        }
+        return "{ [key: string]: " + innerTypeDeclaration.apply(unaliasSchema(inner)) + nullSafeSuffix + "; }";
     }
 
     @Override
