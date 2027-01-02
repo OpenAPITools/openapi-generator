@@ -31,14 +31,23 @@ module OpenAPIPetstore.API
   , serverWaiApplicationOpenAPIPetstore
   -- ** Authentication
   , OpenAPIPetstoreAuth(..)
-  , clientAuth
-  , Protected
+  , OpenAPIPetstoreUser
+  , AuthServer(..)
+  , AuthPolicy1(..)
+  , clientAuth1
+  , Protected1
+  , AuthPolicy2(..)
+  , clientAuth2
+  , Protected2
+  , AuthPolicy3(..)
+  , clientAuth3
+  , Protected3
   ) where
 
 import           OpenAPIPetstore.Types
 
 import           Control.Monad.Catch                (Exception, MonadThrow, throwM)
-import           Control.Monad.Except               (ExceptT, runExceptT)
+import           Control.Monad.Except               (ExceptT, runExceptT, catchError)
 import           Control.Monad.IO.Class
 import           Control.Monad.Trans.Reader         (ReaderT (..))
 import           Data.Aeson                         (Value)
@@ -64,13 +73,14 @@ import           Network.HTTP.Client.TLS            (tlsManagerSettings)
 import           Network.HTTP.Types.Method          (methodOptions)
 import           Network.Wai                        (Middleware, Request, requestHeaders)
 import qualified Network.Wai.Handler.Warp           as Warp
-import           Servant                            (ServerError, serveWithContextT, throwError)
+import           Network.Wai.Middleware.HttpAuth    (extractBearerAuth)
+import           Servant                            (ServerError, serveWithContextT, throwError, errHTTPCode)
 import           Servant.API                        hiding (addHeader)
 import           Servant.API.Verbs                  (StdMethod (..), Verb)
 import           Servant.API.Experimental.Auth      (AuthProtect)
 import           Servant.Client                     (ClientEnv, Scheme (Http), ClientError, client,
                                                      mkClientEnv, parseBaseUrl)
-import           Servant.Client.Core                (baseUrlPort, baseUrlHost, AuthClientData, AuthenticatedRequest, addHeader, mkAuthenticatedRequest, AuthClientData, AuthenticatedRequest, addHeader, mkAuthenticatedRequest)
+import           Servant.Client.Core                (baseUrlPort, baseUrlHost, AuthClientData, AuthenticatedRequest, addHeader, mkAuthenticatedRequest)
 import           Servant.Client.Internal.HttpClient (ClientM (..))
 import           Servant.Server                     (Handler (..), Application, Context ((:.), EmptyContext))
 import           Servant.Server.Experimental.Auth   (AuthHandler, AuthServerData, mkAuthHandler)
@@ -159,27 +169,27 @@ instance Aeson.FromJSON a => FromHttpApiData (JSONQueryParam a) where
 
 -- | Servant type-level API, generated from the OpenAPI spec for OpenAPIPetstore.
 type OpenAPIPetstoreAPI
-    =    Protected :> "pet" :> ReqBody '[JSON] Pet :> Verb 'POST 200 '[JSON] Pet -- 'addPet' route
-    :<|> Protected :> "pet" :> Capture "petId" Integer :> Header "api_key" Text :> Verb 'DELETE 200 '[JSON] NoContent -- 'deletePet' route
-    :<|> Protected :> "pet" :> "find" :> QueryParam "filter" (JSONQueryParam PetFilter) :> Verb 'GET 200 '[JSON] [Pet] -- 'findPets' route
-    :<|> Protected :> "pet" :> "findByStatus" :> QueryParam "status" (QueryList 'CommaSeparated (Text)) :> Verb 'GET 200 '[JSON] [Pet] -- 'findPetsByStatus' route
-    :<|> Protected :> "pet" :> "findByTags" :> QueryParam "tags" (QueryList 'CommaSeparated (Text)) :> Verb 'GET 200 '[JSON] [Pet] -- 'findPetsByTags' route
-    :<|> Protected :> "pet" :> Capture "petId" Integer :> Verb 'GET 200 '[JSON] Pet -- 'getPetById' route
-    :<|> Protected :> "pet" :> ReqBody '[JSON] Pet :> Verb 'PUT 200 '[JSON] Pet -- 'updatePet' route
-    :<|> Protected :> "pet" :> Capture "petId" Integer :> ReqBody '[FormUrlEncoded] FormUpdatePetWithForm :> Verb 'POST 200 '[JSON] NoContent -- 'updatePetWithForm' route
-    :<|> Protected :> "pet" :> Capture "petId" Integer :> "uploadImage" :> ReqBody '[FormUrlEncoded] FormUploadFile :> Verb 'POST 200 '[JSON] ApiResponse -- 'uploadFile' route
+    =    Protected1 :> "pet" :> ReqBody '[JSON] Pet :> Verb 'POST 200 '[JSON] Pet -- 'addPet' route
+    :<|> Protected1 :> "pet" :> Capture "petId" Integer :> Header "api_key" Text :> Verb 'DELETE 200 '[JSON] NoContent -- 'deletePet' route
+    :<|> Protected2 :> "pet" :> "find" :> QueryParam "filter" (JSONQueryParam PetFilter) :> Verb 'GET 200 '[JSON] [Pet] -- 'findPets' route
+    :<|> Protected2 :> "pet" :> "findByStatus" :> QueryParam "status" (QueryList 'CommaSeparated (Text)) :> Verb 'GET 200 '[JSON] [Pet] -- 'findPetsByStatus' route
+    :<|> Protected2 :> "pet" :> "findByTags" :> QueryParam "tags" (QueryList 'CommaSeparated (Text)) :> Verb 'GET 200 '[JSON] [Pet] -- 'findPetsByTags' route
+    :<|> Protected3 :> "pet" :> Capture "petId" Integer :> Verb 'GET 200 '[JSON] Pet -- 'getPetById' route
+    :<|> Protected1 :> "pet" :> ReqBody '[JSON] Pet :> Verb 'PUT 200 '[JSON] Pet -- 'updatePet' route
+    :<|> Protected1 :> "pet" :> Capture "petId" Integer :> ReqBody '[FormUrlEncoded] FormUpdatePetWithForm :> Verb 'POST 200 '[JSON] NoContent -- 'updatePetWithForm' route
+    :<|> Protected1 :> "pet" :> Capture "petId" Integer :> "uploadImage" :> ReqBody '[FormUrlEncoded] FormUploadFile :> Verb 'POST 200 '[JSON] ApiResponse -- 'uploadFile' route
     :<|> "store" :> "order" :> Capture "orderId" Text :> Verb 'DELETE 200 '[JSON] NoContent -- 'deleteOrder' route
-    :<|> Protected :> "store" :> "inventory" :> Verb 'GET 200 '[JSON] ((Map.Map String Int)) -- 'getInventory' route
+    :<|> Protected3 :> "store" :> "inventory" :> Verb 'GET 200 '[JSON] ((Map.Map String Int)) -- 'getInventory' route
     :<|> "store" :> "order" :> Capture "orderId" Integer :> Verb 'GET 200 '[JSON] Order -- 'getOrderById' route
     :<|> "store" :> "order" :> ReqBody '[JSON] Order :> Verb 'POST 200 '[JSON] Order -- 'placeOrder' route
-    :<|> Protected :> "user" :> ReqBody '[JSON] User :> Verb 'POST 200 '[JSON] NoContent -- 'createUser' route
-    :<|> Protected :> "user" :> "createWithArray" :> ReqBody '[JSON] [User] :> Verb 'POST 200 '[JSON] NoContent -- 'createUsersWithArrayInput' route
-    :<|> Protected :> "user" :> "createWithList" :> ReqBody '[JSON] [User] :> Verb 'POST 200 '[JSON] NoContent -- 'createUsersWithListInput' route
-    :<|> Protected :> "user" :> Capture "username" Text :> Verb 'DELETE 200 '[JSON] NoContent -- 'deleteUser' route
+    :<|> Protected3 :> "user" :> ReqBody '[JSON] User :> Verb 'POST 200 '[JSON] NoContent -- 'createUser' route
+    :<|> Protected3 :> "user" :> "createWithArray" :> ReqBody '[JSON] [User] :> Verb 'POST 200 '[JSON] NoContent -- 'createUsersWithArrayInput' route
+    :<|> Protected3 :> "user" :> "createWithList" :> ReqBody '[JSON] [User] :> Verb 'POST 200 '[JSON] NoContent -- 'createUsersWithListInput' route
+    :<|> Protected3 :> "user" :> Capture "username" Text :> Verb 'DELETE 200 '[JSON] NoContent -- 'deleteUser' route
     :<|> "user" :> Capture "username" Text :> Verb 'GET 200 '[JSON] User -- 'getUserByName' route
     :<|> "user" :> "login" :> QueryParam "username" Text :> QueryParam "password" Text :> Verb 'GET 200 '[JSON] (Headers '[Header "Set-Cookie" Text, Header "X-Rate-Limit" Int, Header "X-Expires-After" UTCTime] Text) -- 'loginUser' route
-    :<|> Protected :> "user" :> "logout" :> Verb 'GET 200 '[JSON] NoContent -- 'logoutUser' route
-    :<|> Protected :> "user" :> Capture "username" Text :> ReqBody '[JSON] User :> Verb 'PUT 200 '[JSON] NoContent -- 'updateUser' route
+    :<|> Protected3 :> "user" :> "logout" :> Verb 'GET 200 '[JSON] NoContent -- 'logoutUser' route
+    :<|> Protected3 :> "user" :> Capture "username" Text :> ReqBody '[JSON] User :> Verb 'PUT 200 '[JSON] NoContent -- 'updateUser' route
     :<|> Raw
 
 
@@ -200,37 +210,29 @@ newtype OpenAPIPetstoreClientError = OpenAPIPetstoreClientError ClientError
 -- is a backend that executes actions by sending HTTP requests (see @createOpenAPIPetstoreClient@). Alternatively, provided
 -- a backend, the API can be served using @runOpenAPIPetstoreMiddlewareServer@.
 data OpenAPIPetstoreBackend a m = OpenAPIPetstoreBackend
-  { addPet :: a -> Pet -> m Pet{- ^  -}
-  , deletePet :: a -> Integer -> Maybe Text -> m NoContent{- ^  -}
-  , findPets :: a -> Maybe PetFilter -> m [Pet]{- ^  -}
-  , findPetsByStatus :: a -> Maybe [Text] -> m [Pet]{- ^ Multiple status values can be provided with comma separated strings -}
-  , findPetsByTags :: a -> Maybe [Text] -> m [Pet]{- ^ Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing. -}
-  , getPetById :: a -> Integer -> m Pet{- ^ Returns a single pet -}
-  , updatePet :: a -> Pet -> m Pet{- ^  -}
-  , updatePetWithForm :: a -> Integer -> FormUpdatePetWithForm -> m NoContent{- ^  -}
-  , uploadFile :: a -> Integer -> FormUploadFile -> m ApiResponse{- ^  -}
+  { addPet :: a Protected1 -> Pet -> m Pet{- ^  -}
+  , deletePet :: a Protected1 -> Integer -> Maybe Text -> m NoContent{- ^  -}
+  , findPets :: a Protected2 -> Maybe PetFilter -> m [Pet]{- ^  -}
+  , findPetsByStatus :: a Protected2 -> Maybe [Text] -> m [Pet]{- ^ Multiple status values can be provided with comma separated strings -}
+  , findPetsByTags :: a Protected2 -> Maybe [Text] -> m [Pet]{- ^ Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing. -}
+  , getPetById :: a Protected3 -> Integer -> m Pet{- ^ Returns a single pet -}
+  , updatePet :: a Protected1 -> Pet -> m Pet{- ^  -}
+  , updatePetWithForm :: a Protected1 -> Integer -> FormUpdatePetWithForm -> m NoContent{- ^  -}
+  , uploadFile :: a Protected1 -> Integer -> FormUploadFile -> m ApiResponse{- ^  -}
   , deleteOrder :: Text -> m NoContent{- ^ For valid response try integer IDs with value < 1000. Anything above 1000 or nonintegers will generate API errors -}
-  , getInventory :: a -> m ((Map.Map String Int)){- ^ Returns a map of status codes to quantities -}
+  , getInventory :: a Protected3 -> m ((Map.Map String Int)){- ^ Returns a map of status codes to quantities -}
   , getOrderById :: Integer -> m Order{- ^ For valid response try integer IDs with value <= 5 or > 10. Other values will generate exceptions -}
   , placeOrder :: Order -> m Order{- ^  -}
-  , createUser :: a -> User -> m NoContent{- ^ This can only be done by the logged in user. -}
-  , createUsersWithArrayInput :: a -> [User] -> m NoContent{- ^  -}
-  , createUsersWithListInput :: a -> [User] -> m NoContent{- ^  -}
-  , deleteUser :: a -> Text -> m NoContent{- ^ This can only be done by the logged in user. -}
+  , createUser :: a Protected3 -> User -> m NoContent{- ^ This can only be done by the logged in user. -}
+  , createUsersWithArrayInput :: a Protected3 -> [User] -> m NoContent{- ^  -}
+  , createUsersWithListInput :: a Protected3 -> [User] -> m NoContent{- ^  -}
+  , deleteUser :: a Protected3 -> Text -> m NoContent{- ^ This can only be done by the logged in user. -}
   , getUserByName :: Text -> m User{- ^  -}
   , loginUser :: Maybe Text -> Maybe Text -> m (Headers '[Header "Set-Cookie" Text, Header "X-Rate-Limit" Int, Header "X-Expires-After" UTCTime] Text){- ^  -}
-  , logoutUser :: a -> m NoContent{- ^  -}
-  , updateUser :: a -> Text -> User -> m NoContent{- ^ This can only be done by the logged in user. -}
+  , logoutUser :: a Protected3 -> m NoContent{- ^  -}
+  , updateUser :: a Protected3 -> Text -> User -> m NoContent{- ^ This can only be done by the logged in user. -}
   }
 
--- | Authentication settings for OpenAPIPetstore.
--- lookupUser is used to retrieve a user given a header value. The data type can be specified by providing an
--- type instance for AuthServerData. authError is a function that given a request returns a custom error that
--- is returned when the header is not found.
-data OpenAPIPetstoreAuth = OpenAPIPetstoreAuth
-  { lookupUser :: ByteString -> Handler AuthServer
-  , authError :: Request -> ServerError
-  }
 
 newtype OpenAPIPetstoreClient a = OpenAPIPetstoreClient
   { runClient :: ClientEnv -> ExceptT ClientError IO a
@@ -351,23 +353,99 @@ serverWaiApplicationOpenAPIPetstore auth backend = serveWithContextT (Proxy :: P
        coerce updateUser :<|>
        serveDirectoryFileServer "static")
 
--- Authentication is implemented with servants generalized authentication:
--- https://docs.servant.dev/en/stable/tutorial/Authentication.html#generalized-authentication
+-- | Define this type in the application, e.g. @type instance OpenAPIPetstoreUser = Account@.
+type family OpenAPIPetstoreUser
 
-authHandler :: OpenAPIPetstoreAuth -> AuthHandler Request AuthServer
-authHandler OpenAPIPetstoreAuth{..} = mkAuthHandler handler
+-- | Verify credentials and throw a ServerError on failure. OAuth validators must
+-- check the token and all the scopes required by the operation.
+data OpenAPIPetstoreAuth = OpenAPIPetstoreAuth
+  { lookupPetstoreAuth :: [Text] -> ByteString -> Handler OpenAPIPetstoreUser
+  , lookupApiKey :: ByteString -> Handler OpenAPIPetstoreUser
+  , authError :: Request -> ServerError
+  }
+
+-- | Keep the policy in the result type so Servant selects the correct context entry.
+-- Each successful requirement returns all its principals, keyed by scheme name.
+newtype AuthServer policy = AuthServer { authenticatedUsers :: [(Text, OpenAPIPetstoreUser)] }
+type AuthClient = AuthenticatedRequest
+
+checkPetstoreAuth :: OpenAPIPetstoreAuth -> Request -> [Text] -> Handler (Text, OpenAPIPetstoreUser)
+checkPetstoreAuth OpenAPIPetstoreAuth{..} req scopes = do
+  user <- case lookup "Authorization" (requestHeaders req) >>= extractBearerAuth of
+    Just key -> lookupPetstoreAuth scopes key
+    Nothing -> throwError (authError req)
+  pure ("petstore_auth", user)
+
+checkApiKey :: OpenAPIPetstoreAuth -> Request -> Handler (Text, OpenAPIPetstoreUser)
+checkApiKey OpenAPIPetstoreAuth{..} req = do
+  user <- case lookup "api_key" (requestHeaders req) of
+    Just key -> lookupApiKey key
+    Nothing -> throwError (authError req)
+  pure ("api_key", user)
+
+-- Try another alternative on authentication failure, but propagate server errors.
+orElse :: Handler a -> Handler a -> Handler a
+orElse first next = catchError first $ \err ->
+  if errHTTPCode err `elem` [401, 403] then next else throwError err
+
+-- | Choose one constructor. All fields of that constructor are required.
+data AuthPolicy1
+  = Auth1ViaPetstoreAuth Text
+
+type Protected1 = AuthProtect AuthPolicy1
+type instance AuthServerData Protected1 = AuthServer Protected1
+type instance AuthClientData Protected1 = AuthPolicy1
+
+authHandler1 :: OpenAPIPetstoreAuth -> AuthHandler Request (AuthServer Protected1)
+authHandler1 auth = mkAuthHandler $ \req -> AuthServer <$>
+  (sequence [checkPetstoreAuth auth req ["write:pets", "read:pets"]])
+
+clientAuth1 :: AuthPolicy1 -> AuthClient Protected1
+clientAuth1 credentials = mkAuthenticatedRequest credentials apply
   where
-    handler req = case lookup "api_key" (requestHeaders req) of
-      Just header -> lookupUser header
-      Nothing -> throwError (authError req)
+    apply (Auth1ViaPetstoreAuth key1) =
+      addHeader "Authorization" ("Bearer " <> key1)
 
-type Protected = AuthProtect "apikey"
-type AuthServer = AuthServerData Protected
-type AuthClient = AuthenticatedRequest Protected
-type instance AuthClientData Protected = Text
+-- | Choose one constructor. All fields of that constructor are required.
+data AuthPolicy2
+  = Auth2ViaPetstoreAuth Text
 
-clientAuth :: Text -> AuthClient
-clientAuth key = mkAuthenticatedRequest key (addHeader "api_key")
+type Protected2 = AuthProtect AuthPolicy2
+type instance AuthServerData Protected2 = AuthServer Protected2
+type instance AuthClientData Protected2 = AuthPolicy2
 
-serverContext :: OpenAPIPetstoreAuth -> Context (AuthHandler Request AuthServer ': '[])
-serverContext auth = authHandler auth :. EmptyContext
+authHandler2 :: OpenAPIPetstoreAuth -> AuthHandler Request (AuthServer Protected2)
+authHandler2 auth = mkAuthHandler $ \req -> AuthServer <$>
+  (sequence [checkPetstoreAuth auth req ["read:pets"]])
+
+clientAuth2 :: AuthPolicy2 -> AuthClient Protected2
+clientAuth2 credentials = mkAuthenticatedRequest credentials apply
+  where
+    apply (Auth2ViaPetstoreAuth key1) =
+      addHeader "Authorization" ("Bearer " <> key1)
+
+-- | Choose one constructor. All fields of that constructor are required.
+data AuthPolicy3
+  = Auth3ViaApiKey Text
+
+type Protected3 = AuthProtect AuthPolicy3
+type instance AuthServerData Protected3 = AuthServer Protected3
+type instance AuthClientData Protected3 = AuthPolicy3
+
+authHandler3 :: OpenAPIPetstoreAuth -> AuthHandler Request (AuthServer Protected3)
+authHandler3 auth = mkAuthHandler $ \req -> AuthServer <$>
+  (sequence [checkApiKey auth req])
+
+clientAuth3 :: AuthPolicy3 -> AuthClient Protected3
+clientAuth3 credentials = mkAuthenticatedRequest credentials apply
+  where
+    apply (Auth3ViaApiKey key1) =
+      addHeader "api_key" key1
+
+serverContext :: OpenAPIPetstoreAuth
+  -> Context (AuthHandler Request (AuthServer Protected1) ':
+              AuthHandler Request (AuthServer Protected2) ':
+              AuthHandler Request (AuthServer Protected3) ':
+              '[])
+serverContext auth =
+  authHandler1 auth :. authHandler2 auth :. authHandler3 auth :. EmptyContext

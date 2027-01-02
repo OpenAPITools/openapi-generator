@@ -1,0 +1,17 @@
+openapi: 3.0.0
+info: { title: My API, version: 1.0.0 }
+components:
+  securitySchemes:
+    '---': { type: http, scheme: basic }
+    '...': { type: apiKey, in: header, name: X-First }
+    '___': { type: apiKey, in: header, name: X-Second }
+security:
+  - '---': []
+  - '...': []
+  - '___': []
+paths:
+  /test:
+    get:
+      operationId: testGet
+      responses:
+        '200': { description: OK }

@@ -1,0 +1,68 @@
+openapi: 3.0.3
+info:
+  title: My API
+  version: 1.0.0
+components:
+  securitySchemes:
+    basicAuth:
+      type: http
+      scheme: basic
+    bearerAuth:
+      type: http
+      scheme: bearer
+    api-key:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+security:
+  - basicAuth: []
+paths:
+  /basic:
+    get:
+      operationId: basicGet
+      responses:
+        '200': { description: OK }
+  /bearer:
+    get:
+      operationId: bearerGet
+      security:
+        - bearerAuth: []
+      responses:
+        '200': { description: OK }
+  /either:
+    get:
+      operationId: eitherGet
+      security:
+        - basicAuth: []
+        - bearerAuth: []
+      responses:
+        '200': { description: OK }
+  /both:
+    get:
+      operationId: bothGet
+      security:
+        - bearerAuth: []
+          api-key: []
+      responses:
+        '200': { description: OK }
+  /optional:
+    get:
+      operationId: optionalGet
+      security:
+        - {}
+        - bearerAuth: []
+      responses:
+        '200': { description: OK }
+  /public:
+    get:
+      operationId: publicGet
+      security: []
+      responses:
+        '200': { description: OK }
+  /anonymous:
+    get:
+      operationId: anonymousGet
+      security:
+        - {}
+      responses:
+        '200': { description: OK }
