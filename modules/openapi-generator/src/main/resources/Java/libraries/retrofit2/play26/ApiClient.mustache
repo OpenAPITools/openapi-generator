@@ -16,6 +16,7 @@ import retrofit2.Converter;
 import retrofit2.Retrofit;
 import retrofit2.converter.scalars.ScalarsConverterFactory;
 import retrofit2.converter.jackson.JacksonConverterFactory;
+import retrofit2.http.Body;
 {{#openApiNullable}}
 import org.openapitools.jackson.nullable.JsonNullableModule;
 {{/openApiNullable}}
@@ -27,6 +28,7 @@ import {{invokerPackage}}.Play26CallAdapterFactory;
 import {{invokerPackage}}.Play26CallFactory;
 
 import okhttp3.Interceptor;
+import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 import {{invokerPackage}}.auth.ApiKeyAuth;
 import {{invokerPackage}}.auth.Authentication;
@@ -105,6 +107,7 @@ public class ApiClient {
         return new Retrofit.Builder()
                         .baseUrl(basePath)
                         .addConverterFactory(new FileConverter())
+                        .addConverterFactory(new FileRequestBodyConverterFactory())
                         .addConverterFactory(ScalarsConverterFactory.create())
                         .addConverterFactory(JacksonConverterFactory.create(defaultMapper))
                         .callFactory(callFactory)
@@ -214,3 +217,5 @@ public class ApiClient {
     }
 
 }
+
+{{>libraries/retrofit2/fileRequestBodyConverterFactory}}

@@ -33,6 +33,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 import retrofit2.converter.jackson.JacksonConverterFactory;
 {{/jackson}}
 import retrofit2.converter.scalars.ScalarsConverterFactory;
+import retrofit2.http.Body;
 import {{invokerPackage}}.auth.HttpBasicAuth;
 import {{invokerPackage}}.auth.HttpBearerAuth;
 import {{invokerPackage}}.auth.ApiKeyAuth;
@@ -42,6 +43,7 @@ import {{invokerPackage}}.auth.OAuth.AccessTokenListener;
 import {{invokerPackage}}.auth.OAuthFlow;
 {{/hasOAuthMethods}}
 
+import java.io.File;
 import java.io.IOException;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
@@ -168,6 +170,7 @@ public class ApiClient {
       .addCallAdapterFactory(RxJava3CallAdapterFactory.create())
       {{/useRxJava3}}
       .addConverterFactory(ScalarsConverterFactory.create())
+      .addConverterFactory(new FileRequestBodyConverterFactory())
       {{#jackson}}
       .addConverterFactory(JacksonConverterFactory.create(json.getMapper()));
       {{/jackson}}
@@ -419,7 +422,9 @@ public class ApiClient {
   }
 }
 
+{{>libraries/retrofit2/fileRequestBodyConverterFactory}}
 {{#gson}}
+
 /**
  * This wrapper is to take care of this case:
  * when the deserialization fails due to JsonParseException and the

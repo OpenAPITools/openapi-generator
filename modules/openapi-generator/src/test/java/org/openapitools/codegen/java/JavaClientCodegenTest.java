@@ -638,6 +638,51 @@ public class JavaClientCodegenTest {
                 .content().contains("import java.time.Instant;");
     }
 
+    @DataProvider
+    public Object[][] retrofit2FileUploads() {
+        return new Object[][]{
+                {"gson", false, "GsonCustomConverterFactory"},
+                {"jackson", false, "JacksonConverterFactory"},
+                {"jackson", true, "JacksonConverterFactory"}
+        };
+    }
+
+    @Test(dataProvider = "retrofit2FileUploads")
+    public void testRetrofit2FileRequestBody(String serializer, boolean usePlayWS, String jsonFactory) {
+        Path output = newTempFolder();
+        CodegenConfigurator config = new CodegenConfigurator()
+                .setGeneratorName(JAVA_GENERATOR)
+                .setLibrary(RETROFIT_2)
+                .addAdditionalProperty(SERIALIZATION_LIBRARY, serializer)
+                .addAdditionalProperty(USE_PLAY_WS, usePlayWS)
+                .setInputSpec("src/test/resources/3_0/issue18345.yaml")
+                .setOutputDir(output.toString());
+        List<File> files = new DefaultGenerator().opts(config.toClientOptInput()).generate();
+        validateJavaSourceFiles(files);
+
+        Path client = output.resolve("src/main/java/org/openapitools/client");
+        assertThat(client.resolve("api/DefaultApi.java")).content().contains(
+                "Content-Type:application/octet-stream", "@retrofit2.http.Body File body");
+        assertThat(client.resolve("ApiClient.java")).content().containsSubsequence(
+                ".addConverterFactory(new FileRequestBodyConverterFactory())",
+                ".addConverterFactory(" + jsonFactory + ".create(");
+    }
+
+    @Test
+    public void testRetrofit2GradleAnnotationApiMatchesGeneratedNamespace() {
+        for (boolean useJakartaEe : new boolean[]{false, true}) {
+            final Map<String, File> files = generateFromContract("src/test/resources/3_0/petstore.yaml", RETROFIT_2,
+                    Map.of(JavaClientCodegen.USE_JAKARTA_EE, useJakartaEe));
+            final String version = useJakartaEe ? "2.1.1" : "1.3.5";
+
+            assertThat(files.get("Pet.java")).content()
+                    .contains(useJakartaEe ? "@jakarta.annotation.Generated" : "@javax.annotation.Generated");
+            assertThat(files.get("build.gradle")).content()
+                    .contains("jakarta_annotation_version = \"" + version + "\"",
+                            "jakarta.annotation:jakarta.annotation-api:$jakarta_annotation_version");
+        }
+    }
+
     @Test
     public void testRetrofit2CookieParamsOmittedFromSignature() {
         final Path output = newTempFolder();

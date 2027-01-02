@@ -27,6 +27,7 @@ import retrofit2.Converter;
 import retrofit2.Retrofit;
 import retrofit2.converter.scalars.ScalarsConverterFactory;
 import retrofit2.converter.jackson.JacksonConverterFactory;
+import retrofit2.http.Body;
 import org.openapitools.jackson.nullable.JsonNullableModule;
 
 import play.libs.Json;
@@ -36,6 +37,7 @@ import org.openapitools.client.Play26CallAdapterFactory;
 import org.openapitools.client.Play26CallFactory;
 
 import okhttp3.Interceptor;
+import okhttp3.RequestBody;
 import okhttp3.ResponseBody;
 import org.openapitools.client.auth.ApiKeyAuth;
 import org.openapitools.client.auth.Authentication;
@@ -113,6 +115,7 @@ public class ApiClient {
         return new Retrofit.Builder()
                         .baseUrl(basePath)
                         .addConverterFactory(new FileConverter())
+                        .addConverterFactory(new FileRequestBodyConverterFactory())
                         .addConverterFactory(ScalarsConverterFactory.create())
                         .addConverterFactory(JacksonConverterFactory.create(defaultMapper))
                         .callFactory(callFactory)
@@ -221,4 +224,20 @@ public class ApiClient {
         }
     }
 
+}
+
+final class FileRequestBodyConverterFactory extends Converter.Factory {
+  @Override
+  public Converter<File, RequestBody> requestBodyConverter(Type type, Annotation[] parameterAnnotations,
+      Annotation[] methodAnnotations, Retrofit retrofit) {
+    if (type == File.class) {
+      for (Annotation annotation : parameterAnnotations) {
+        if (annotation instanceof Body) {
+          // Retrofit applies the operation's Content-Type from @Headers.
+          return file -> RequestBody.create(null, file);
+        }
+      }
+    }
+    return null;
+  }
 }
