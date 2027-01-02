@@ -3292,12 +3292,13 @@ public class DefaultCodegen implements CodegenConfig {
      * The keyword is read as written: {@link ModelUtils#getAdditionalProperties} would turn an absent keyword into any type.
      * Members whose value schemas give the same type agree on it, otherwise the value is of any type (an empty schema).
      *
-     * @param modelName  the name of the model, for the log.
+     * @param modelName  the name of the model for diagnostics.
      * @param schema     the schema to inspect.
      * @param skippedRef the name of a '$ref' member to ignore, null if none.
      * @param visited    the names of the referenced schemas already inspected, which guards against cycles.
      * @return the value schema, null if the keyword is absent, NO_ADDITIONAL_PROPERTIES if a member states false:
      * allOf is an intersection, so that member forbids the additional properties that the other members declare.
+     * @throws IllegalStateException if an allOf reference cannot be reduced to a schema name
      */
     private Schema declaredAdditionalProperties(String modelName, Schema schema, String skippedRef, Set<String> visited) {
         final Object keyword = schema.getAdditionalProperties();
@@ -3319,6 +3320,10 @@ public class DefaultCodegen implements CodegenConfig {
             Schema member = (Schema) allOfMember;
             if (member.get$ref() != null) {
                 final String ref = ModelUtils.getSimpleRef(member.get$ref());
+                if (ref == null) {
+                    throw new IllegalStateException(
+                            "Cannot resolve allOf reference " + member.get$ref() + " in model " + modelName);
+                }
                 if (ref.equals(skippedRef) || !visited.add(ref)) {
                     continue;
                 }

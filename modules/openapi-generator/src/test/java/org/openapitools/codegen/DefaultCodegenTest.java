@@ -5907,6 +5907,18 @@ public class DefaultCodegenTest {
         return codegen.fromModel(name, ModelUtils.getSchema(openAPI, name));
     }
 
+    @Test
+    public void testUnresolvedAllOfReferenceReportsModelAndRef() {
+        ComposedSchema risk = new ComposedSchema();
+        risk.addAllOfItem(new Schema<>().$ref("./entity.json"));
+        DefaultCodegen codegen = new DefaultCodegen();
+        codegen.supportsAdditionalPropertiesWithComposedSchema = true;
+        codegen.setOpenAPI(new OpenAPI().schema("Risk", risk));
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, () -> codegen.fromModel("Risk", risk));
+        assertEquals("Cannot resolve allOf reference ./entity.json in model Risk", exception.getMessage());
+    }
+
     @DataProvider(name = "allOfMemberAdditionalProperties")
     public Object[][] allOfMemberAdditionalProperties() {
         // model, additionalPropertiesType: `true` is any type (Object), a string schema is String
