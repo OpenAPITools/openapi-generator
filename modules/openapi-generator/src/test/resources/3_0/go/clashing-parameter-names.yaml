@@ -1,0 +1,36 @@
+openapi: 3.0.0
+info:
+  title: Parameters named like identifiers of the generated client
+  version: 1.0.0
+servers:
+  - url: http://localhost:8080
+paths:
+  /items/{a}:
+    get:
+      operationId: getItem
+      parameters:
+        - name: a
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: r
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: ctx
+          in: header
+          schema:
+            type: string
+        - name: other
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: string

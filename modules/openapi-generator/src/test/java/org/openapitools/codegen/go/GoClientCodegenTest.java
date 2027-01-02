@@ -906,4 +906,27 @@ public class GoClientCodegenTest {
                 "validator.Validate",
                 "gopkg.in/validator.v2");
     }
+
+    @Test(description = "parameters named like a receiver or the context don't break the client (issue #21506)")
+    public void testClashingParameterNames() throws IOException {
+        File output = Files.createTempDirectory("test").toFile();
+        output.deleteOnExit();
+
+        final CodegenConfigurator configurator = new CodegenConfigurator()
+                .setGeneratorName("go")
+                .setInputSpec("src/test/resources/3_0/go/clashing-parameter-names.yaml")
+                .setOutputDir(output.getAbsolutePath().replace("\\", "/"));
+
+        DefaultGenerator generator = new DefaultGenerator();
+        List<File> files = generator.opts(configurator.toClientOptInput()).generate();
+        files.forEach(File::deleteOnExit);
+
+        Path api = Paths.get(output + "/api_default.go");
+        TestUtils.assertFileContains(api,
+                "func (r ApiGetItemRequest) R(r_ string) ApiGetItemRequest {",
+                "r.r_ = &r_",
+                "func (r ApiGetItemRequest) Ctx(ctx_ string) ApiGetItemRequest {",
+                "GetItem(ctx context.Context, a_ string) ApiGetItemRequest {",
+                "parameterAddToHeaderOrQuery(localVarQueryParams, \"r\", r.r_,");
+    }
 }
