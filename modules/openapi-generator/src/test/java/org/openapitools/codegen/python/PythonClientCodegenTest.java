@@ -2112,4 +2112,28 @@ public class PythonClientCodegenTest {
         final Path pyproject = Paths.get(output, "pyproject.toml");
         assertFileContains(pyproject, "{ include = \"openapi_client\", from = \"src\" },", "include = [\"src/openapi_client/py.typed\"]", "\"src/openapi_client\",");
     }
+
+    @Test(description = "multipart forms are sent as multipart, with unchanged names and all values (issue #24376)")
+    public void testFormFieldsOfAllLibraries() throws IOException {
+        final String spec = "src/test/resources/3_0/form-multipart-binary-array.yaml";
+
+        PythonClientCodegen urllib3 = new PythonClientCodegen();
+        assertFileContains(Paths.get(generateFiles(urllib3, spec), "openapi_client/rest.py"),
+                "else (a, str(b)) if isinstance(b, (int, float))");
+
+        PythonClientCodegen asyncio = new PythonClientCodegen();
+        asyncio.setLibrary("asyncio");
+        assertFileContains(Paths.get(generateFiles(asyncio, spec), "openapi_client/rest.py"),
+                "quote_fields=False,",
+                "default_to_multipart=True",
+                "elif isinstance(v, (int, float)):");
+
+        PythonClientCodegen httpx = new PythonClientCodegen();
+        httpx.setLibrary("httpx");
+        final Path httpxRest = Paths.get(generateFiles(httpx, spec), "openapi_client/rest.py");
+        assertFileContains(httpxRest,
+                "form.setdefault(k, []).append(v)",
+                "files.append((k, (None, v)))");
+        TestUtils.assertFileNotContains(httpxRest, "args[\"data\"] = dict(post_params)");
+    }
 }
