@@ -21,11 +21,14 @@ import com.google.common.collect.ImmutableMap;
 import com.samskivert.mustache.Mustache;
 import com.samskivert.mustache.Mustache.Lambda;
 import com.samskivert.mustache.Template;
+
 import io.swagger.v3.oas.models.media.Discriminator;
 import io.swagger.v3.oas.models.media.Schema;
+import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.parser.util.SchemaTypeUtil;
 import lombok.AccessLevel;
 import lombok.Setter;
+
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.openapitools.codegen.*;
@@ -50,6 +53,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import static org.openapitools.codegen.utils.StringUtils.camelize;
+
+import static io.swagger.v3.oas.models.parameters.Parameter.StyleEnum.FORM;
 
 
 /**
@@ -515,7 +520,7 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         }
     }
 
-    @Override 
+    @Override
     public void postProcess() {
         if (isEnablePostProcessFile()) {
             File cargoToml = Paths.get(outputFolder(), "Cargo.toml").toFile();
@@ -673,6 +678,9 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
 
         supportingFiles.add(new SupportingFile(getLibrary() + "/configuration.mustache", apiFolder, "configuration.rs"));
         supportingFiles.add(new SupportingFile(getLibrary() + "/api_mod.mustache", apiFolder, "mod.rs"));
+        if (REQWEST_LIBRARY.equals(getLibrary()) || REQWEST_TRAIT_LIBRARY.equals(getLibrary())) {
+            supportingFiles.add(new SupportingFile("encoder.mustache", apiFolder, "encoder.rs"));
+        }
         if (HYPER_LIBRARY.equals(getLibrary())) {
             supportingFiles.add(new SupportingFile("request.rs", apiFolder, "request.rs"));
             supportingFiles.add(new SupportingFile(getLibrary() + "/client.mustache", apiFolder, "client.rs"));
@@ -917,6 +925,32 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         if (parameter.isDateTime && parameter.dataType != null && parameter.dataType.startsWith("chrono::DateTime")) {
             parameter.vendorExtensions.put("x-rust-chrono-date-time", true);
         }
+    }
+
+    @Override
+    public CodegenParameter fromParameter(Parameter parameter, Set<String> imports) {
+        CodegenParameter codegenParam = super.fromParameter(parameter, imports);
+
+        if (codegenParam.isQueryParam) {
+            setStyleAndExplodeDefaults(parameter, codegenParam);
+        }
+
+        return codegenParam;
+    }
+
+    /**
+     * Sets the `style` and `explode` of a query parameter to the defaults the specification gives
+     * them, which `super.fromParameter` records neither of: `in: query` is `form`, and `explode` is
+     * true for `form`, "for all other styles, the default value is `false`".
+     *
+     * @param parameter the Parameter Object
+     * @param codegenParam the parameter to set the two values on
+     */
+    private void setStyleAndExplodeDefaults(Parameter parameter, CodegenParameter codegenParam) {
+        var style = parameter.getStyle() == null ? FORM : parameter.getStyle();
+        codegenParam.style = style.toString();
+        // `explode` defaults to true for `form` and to false for every other style.
+        codegenParam.isExplode = parameter.getExplode() == null ? FORM.equals(style) : parameter.getExplode();
     }
 
     @Override
@@ -1182,3 +1216,4 @@ public class RustClientCodegen extends AbstractRustCodegen implements CodegenCon
         }
     }
 }
+

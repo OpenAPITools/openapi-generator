@@ -83,9 +83,7 @@ impl PetApi for PetApiClient {
     /// This is the description for the addPet operation
     async fn add_pet<'pet>(&self, pet: models::Pet) -> Result<models::Pet, Error<AddPetError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/pet", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 
@@ -125,9 +123,7 @@ impl PetApi for PetApiClient {
     /// 
     async fn delete_pet<'pet_id, 'api_key>(&self, pet_id: i64, api_key: Option<&'api_key str>) -> Result<(), Error<DeletePetError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/pet/{petId}", local_var_configuration.base_path, petId=pet_id);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::DELETE, local_var_uri_str.as_str());
 
@@ -159,22 +155,18 @@ impl PetApi for PetApiClient {
     /// Multiple status values can be provided with comma separated strings. This is also a multi-line description to test rust doc comments 
     async fn find_pets_by_status<'status, 'r_type>(&self, status: Vec<String>, r#type: Option<Vec<String>>) -> Result<Vec<models::Pet>, Error<FindPetsByStatusError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
-        let local_var_uri_str = format!("{}/pet/findByStatus", local_var_configuration.base_path);
+        let mut local_var_uri_str = format!("{}/pet/findByStatus", local_var_configuration.base_path);
+        let mut local_var_query = Vec::new();
+        local_var_query.extend(crate::apis::query_encode("status", &status, "form", false));
+        if let Some(param_value) = r#type {
+            local_var_query.extend(crate::apis::query_encode("type", &param_value, "form", false));
+        }
+        if !local_var_query.is_empty() {
+            local_var_uri_str = format!("{}?{}", local_var_uri_str, local_var_query.join("&"));
+        }
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
-        local_var_req_builder = match "csv" {
-            "multi" => local_var_req_builder.query(&status.into_iter().map(|p| ("status".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-            _ => local_var_req_builder.query(&[("status", &status.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-        };
-        if let Some(ref param_value) = r#type {
-            local_var_req_builder = match "csv" {
-                "multi" => local_var_req_builder.query(&param_value.into_iter().map(|p| ("type".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-                _ => local_var_req_builder.query(&[("type", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-            };
-        }
         if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
             local_var_req_builder = local_var_req_builder.header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
         }
@@ -210,16 +202,15 @@ impl PetApi for PetApiClient {
     /// Multiple tags can be provided with comma separated strings. Use tag1, tag2, tag3 for testing.
     async fn find_pets_by_tags<'tags>(&self, tags: Vec<String>) -> Result<Vec<models::Pet>, Error<FindPetsByTagsError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
-        let local_var_uri_str = format!("{}/pet/findByTags", local_var_configuration.base_path);
+        let mut local_var_uri_str = format!("{}/pet/findByTags", local_var_configuration.base_path);
+        let mut local_var_query = Vec::new();
+        local_var_query.extend(crate::apis::query_encode("tags", &tags, "form", false));
+        if !local_var_query.is_empty() {
+            local_var_uri_str = format!("{}?{}", local_var_uri_str, local_var_query.join("&"));
+        }
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
-        local_var_req_builder = match "csv" {
-            "multi" => local_var_req_builder.query(&tags.into_iter().map(|p| ("tags".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-            _ => local_var_req_builder.query(&[("tags", &tags.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-        };
         if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
             local_var_req_builder = local_var_req_builder.header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
         }
@@ -255,9 +246,7 @@ impl PetApi for PetApiClient {
     /// Returns a single pet
     async fn get_pet_by_id<'pet_id>(&self, pet_id: i64) -> Result<models::Pet, Error<GetPetByIdError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/pet/{petId}", local_var_configuration.base_path, petId=pet_id);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
@@ -301,15 +290,17 @@ impl PetApi for PetApiClient {
     /// Returns a list of pets
     async fn pets_explode_post<'page_explode>(&self, page_explode: Option<models::Page>) -> Result<Vec<models::Pet>, Error<PetsExplodePostError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
-        let local_var_uri_str = format!("{}/pets/explode", local_var_configuration.base_path);
+        let mut local_var_uri_str = format!("{}/pets/explode", local_var_configuration.base_path);
+        let mut local_var_query = Vec::new();
+        if let Some(param_value) = page_explode {
+            local_var_query.extend(crate::apis::query_encode("pageExplode", &param_value, "deepObject", true));
+        }
+        if !local_var_query.is_empty() {
+            local_var_uri_str = format!("{}?{}", local_var_uri_str, local_var_query.join("&"));
+        }
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 
-        if let Some(ref param_value) = page_explode {
-            local_var_req_builder = local_var_req_builder.query(&param_value);
-        }
         if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
             local_var_req_builder = local_var_req_builder.header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
         }
@@ -342,15 +333,17 @@ impl PetApi for PetApiClient {
     /// Returns a list of pets
     async fn pets_post<'page>(&self, page: Option<models::Page>) -> Result<Vec<models::Pet>, Error<PetsPostError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
-        let local_var_uri_str = format!("{}/pets", local_var_configuration.base_path);
+        let mut local_var_uri_str = format!("{}/pets", local_var_configuration.base_path);
+        let mut local_var_query = Vec::new();
+        if let Some(param_value) = page {
+            local_var_query.extend(crate::apis::query_encode("page", &param_value, "form", true));
+        }
+        if !local_var_query.is_empty() {
+            local_var_uri_str = format!("{}?{}", local_var_uri_str, local_var_query.join("&"));
+        }
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 
-        if let Some(ref param_value) = page {
-            local_var_req_builder = local_var_req_builder.query(&[("page", &serde_json::to_value(param_value)?)]);
-        }
         if let Some(ref local_var_user_agent) = local_var_configuration.user_agent {
             local_var_req_builder = local_var_req_builder.header(reqwest::header::USER_AGENT, local_var_user_agent.clone());
         }
@@ -383,9 +376,7 @@ impl PetApi for PetApiClient {
     /// 
     async fn update_pet<'pet>(&self, pet: models::Pet) -> Result<models::Pet, Error<UpdatePetError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/pet", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::PUT, local_var_uri_str.as_str());
 
@@ -425,9 +416,7 @@ impl PetApi for PetApiClient {
     /// 
     async fn update_pet_with_form<'pet_id, 'name, 'status>(&self, pet_id: i64, name: Option<&'name str>, status: Option<&'status str>) -> Result<(), Error<UpdatePetWithFormError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/pet/{petId}", local_var_configuration.base_path, petId=pet_id);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 
@@ -464,9 +453,7 @@ impl PetApi for PetApiClient {
     /// 
     async fn upload_file<'pet_id, 'additional_metadata, 'file>(&self, pet_id: i64, additional_metadata: Option<&'additional_metadata str>, file: Option<std::path::PathBuf>) -> Result<models::ApiResponse, Error<UploadFileError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/pet/{petId}/uploadImage", local_var_configuration.base_path, petId=pet_id);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 

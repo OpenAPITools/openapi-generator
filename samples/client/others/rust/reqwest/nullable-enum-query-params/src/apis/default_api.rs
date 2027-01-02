@@ -35,15 +35,19 @@ pub async fn get_widget_summary(configuration: &configuration::Configuration, ki
     let p_query_kind = kind;
     let p_query_sort = sort;
 
-    let uri_str = format!("{}/widgets/summary", configuration.base_path);
+    let mut uri_str = format!("{}/widgets/summary", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_kind {
+        local_var_query.extend(crate::apis::query_encode("kind", &param_value, "form", true));
+    }
+    if let Some(param_value) = p_query_sort {
+        local_var_query.extend(crate::apis::query_encode("sort", &param_value, "form", true));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_query_kind {
-        req_builder = req_builder.query(&[("kind", &param_value.to_string())]);
-    }
-    if let Some(ref param_value) = p_query_sort {
-        req_builder = req_builder.query(&[("sort", &param_value.to_string())]);
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -78,12 +82,16 @@ pub async fn get_widget_summary_by_id(configuration: &configuration::Configurati
     let p_path_widget_id = widget_id;
     let p_query_kind = kind;
 
-    let uri_str = format!("{}/widgets/{widget_id}/summary", configuration.base_path, widget_id=crate::apis::urlencode(p_path_widget_id));
+    let mut uri_str = format!("{}/widgets/{widget_id}/summary", configuration.base_path, widget_id=crate::apis::urlencode(p_path_widget_id));
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_kind {
+        local_var_query.extend(crate::apis::query_encode("kind", &param_value, "form", true));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_query_kind {
-        req_builder = req_builder.query(&[("kind", &param_value.to_string())]);
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }

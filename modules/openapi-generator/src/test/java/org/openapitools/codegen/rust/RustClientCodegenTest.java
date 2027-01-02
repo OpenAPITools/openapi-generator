@@ -548,8 +548,16 @@ public class RustClientCodegenTest {
             TestUtils.assertFileContains(outputPath, "tags: Option<std::collections::HashMap<String, String>>");
             TestUtils.assertFileContains(outputPath, "meta: Option<std::collections::HashMap<String, serde_json::Value>>");
             if (library.equals("reqwest")) {
-                // Maps keep their JSON serialization (`HashMap` does not implement `Display`).
-                TestUtils.assertFileContains(outputPath, "req_builder.query(&[(\"meta\", &serde_json::to_string(param_value)?)])");
+                // `form` with the default `explode: true`: `?R=100&G=200&B=150` in the style examples.
+                TestUtils.assertFileContains(outputPath,
+                        "query_encode(\"filter\", &param_value, \"form\", true)",
+                        "query_encode(\"tags\", &param_value, \"form\", true)",
+                        "query_encode(\"meta\", &param_value, \"form\", true)");
+                // none is flattened under its own name, which is `form` with `explode: false`
+                TestUtils.assertFileNotContains(outputPath,
+                        "query_encode(\"filter\", &param_value, \"form\", false)",
+                        "query_encode(\"tags\", &param_value, \"form\", false)",
+                        "query_encode(\"meta\", &param_value, \"form\", false)");
             }
         }
     }
@@ -571,11 +579,15 @@ public class RustClientCodegenTest {
             Path outputPath = Path.of(target.toString(), "/src/apis/default_api.rs");
             TestUtils.assertFileExists(outputPath);
             // optional typed map, optional free-form object, required-nullable typed map
-            TestUtils.assertFileContains(outputPath, "crate::apis::parse_deep_object(\"filter\"");
-            TestUtils.assertFileContains(outputPath, "crate::apis::parse_deep_object(\"extra\"");
-            TestUtils.assertFileContains(outputPath, "crate::apis::parse_deep_object(\"scope\"");
+            TestUtils.assertFileContains(outputPath, "crate::apis::query_encode(\"filter\", &param_value, \"deepObject\", true)");
+            TestUtils.assertFileContains(outputPath, "crate::apis::query_encode(\"extra\", &param_value, \"deepObject\", true)");
+            String prefix = library.equals("reqwest") ? "p_query_" : "";
+            TestUtils.assertFileContains(outputPath,
+                    "crate::apis::query_encode(\"scope\", &" + prefix + "scope, \"deepObject\", true)");
             TestUtils.assertFileNotContains(outputPath, "param_value.len()");
             TestUtils.assertFileNotContains(outputPath, "param_value.iter()");
+            // `deepObject` nests the member names, the `explode: true` beside it being undefined
+            TestUtils.assertFileNotContains(outputPath, "serde_json::to_string(param_value)");
         }
     }
 
@@ -683,8 +695,9 @@ public class RustClientCodegenTest {
     }
 
     @Test
-    public void testMapQueryParamsSerializeAsJson() throws IOException {
-        // HashMap has no Display: map-typed query params must serialize via serde_json::to_string
+    public void testMapQueryParamsAreFlattened() throws IOException {
+        // `in: query` is `form`, whose `explode` defaults to true: a map spreads as `?R=100&G=200&B=150`
+        // so not sent as its own JSON under its parameter name.
         for (String library : new String[] {"reqwest", "reqwest-trait"}) {
             Path target = Files.createTempDirectory("test");
             target.toFile().deleteOnExit();
@@ -697,24 +710,105 @@ public class RustClientCodegenTest {
             new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
             Path outputPath = Path.of(target.toString(), "/src/apis/default_api.rs");
             TestUtils.assertFileExists(outputPath);
-            TestUtils.assertFileContains(outputPath, "(\"labels\", &serde_json::to_string(&");
-            TestUtils.assertFileContains(outputPath, "(\"counts\", &serde_json::to_string(param_value)?)");
-            TestUtils.assertFileNotContains(outputPath, "labels.to_string()");
-            TestUtils.assertFileNotContains(outputPath, "param_value.to_string()");
+            String prefix = library.equals("reqwest") ? "p_query_" : "";
+            TestUtils.assertFileContains(outputPath,
+                    "query_encode(\"labels\", &" + prefix + "labels, \"form\", true)",
+                    "query_encode(\"counts\", &param_value, \"form\", true)");
+            // the parameter name is gone, and nothing is a JSON blob
+            TestUtils.assertFileNotContains(outputPath, "serde_json::to_string");
+        }
+    }
+
+    @Test
+    public void testObjectQueryParamsAreFlattened() throws IOException {
+        // `in: query` is `form`, whose `explode` defaults to true: an object spreads as `?R=100&G=200&B=150`.
+        for (String library : new String[] {"reqwest", "reqwest-trait"}) {
+            String prefix = library.equals("reqwest") ? "p_query_" : "";
+            Path target = Files.createTempDirectory("test");
+            target.toFile().deleteOnExit();
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("rust")
+                    .setLibrary(library)
+                    .setInputSpec("src/test/resources/3_1/rust/object-query-params.yaml")
+                    .setSkipOverwrite(false)
+                    .setOutputDir(target.toAbsolutePath().toString().replace("\\", "/"));
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            Path outputPath = Path.of(target.toString(), "/src/apis/default_api.rs");
+            TestUtils.assertFileExists(outputPath);
+            // spread: each member names its own pair
+            TestUtils.assertFileContains(outputPath,
+                    "query_encode(\"filter\", &param_value, \"form\", true)",
+                    "query_encode(\"labels\", &param_value, \"form\", true)",
+                    "query_encode(\"anything\", &param_value, \"form\", true)",
+                    "query_encode(\"scope\", &param_value, \"form\", true)");
+            TestUtils.assertFileContains(outputPath,
+                    "query_encode(\"metaObj\", &" + prefix + "meta_obj, \"form\", true)");
+            TestUtils.assertFileContains(outputPath,
+                    "(\"flat\", &param_value, \"form\", false)",
+                    "(\"joined\", &param_value, \"pipeDelimited\", false)",
+                    "(\"joinedExploded\", &param_value, \"pipeDelimited\", true)",
+                    "(\"limit\", &param_value, \"form\", true)",
+                    "(\"deep\", &param_value, \"deepObject\", false)");
+            TestUtils.assertFileNotContains(outputPath,
+                    "query_encode(\"filter\", &param_value, \"form\", false)", "serde_json::to_string");
+        }
+    }
+
+    @Test
+    public void testArrayAndDelimitedQueryParamsFollowStyleAndExplode() throws IOException {
+        // The style examples for an array: `?color=blue&color=black&color=brown` with `explode: true`,
+        // `?color=blue,black,brown` with `explode: false`, `%20` and `%7C` for the delimited styles.
+        for (String library : new String[] {"reqwest", "reqwest-trait"}) {
+            String prefix = library.equals("reqwest") ? "p_query_" : "";
+            Path target = Files.createTempDirectory("test");
+            target.toFile().deleteOnExit();
+            final CodegenConfigurator configurator = new CodegenConfigurator()
+                    .setGeneratorName("rust")
+                    .setLibrary(library)
+                    .setInputSpec("src/test/resources/3_1/rust/array-query-params.yaml")
+                    .setSkipOverwrite(false)
+                    .setOutputDir(target.toAbsolutePath().toString().replace("\\", "/"));
+            new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
+            Path outputPath = Path.of(target.toString(), "/src/apis/default_api.rs");
+            TestUtils.assertFileExists(outputPath);
+            // `explode: true` repeats the name per item, defaulted or spelled out
+            TestUtils.assertFileContains(outputPath,
+                    "(\"kinds\", &param_value, \"form\", true)",
+                    "(\"filters\", &param_value, \"form\", true)",
+                    "(\"scopes\", &param_value, \"form\", false)",
+                    "(\"spaced\", &param_value, \"spaceDelimited\", false)",
+                    "(\"piped\", &param_value, \"pipeDelimited\", false)");
+            // "object properties and values" join under the name too, not only an array's
+            TestUtils.assertFileContains(outputPath,
+                    "(\"scope\", &param_value, \"pipeDelimited\", false)",
+                    "(\"spread\", &param_value, \"spaceDelimited\", false)");
+            // items that are models need no `Display`, and `deepObject` outranks its `explode: true`
+            TestUtils.assertFileContains(outputPath, "(\"filter\", &param_value, \"deepObject\", true)");
+            // required goes through its own binding, required nullable through the `Option`
+            TestUtils.assertFileContains(outputPath,
+                    "(\"tags\", &" + prefix + "tags, \"form\", true)",
+                    "(\"legacy\", &" + prefix + "legacy, \"form\", false)",
+                    "(\"optionalTags\", &" + prefix + "optional_tags, \"form\", true)");
+            // no JSON blob under a parameter name, and no joining by hand in the operation
+            TestUtils.assertFileNotContains(outputPath, "serde_json::to_string", ".collect::<Vec<String>>().join(");
         }
     }
 
     @Test
     public void testChronoDateTimeParamsSerializeAsRfc3339() throws IOException {
-        // chrono's Display for DateTime is "2024-01-02 03:04:05 +00:00", not RFC 3339
-        // each row: library, then the expected path, query, header and nullable query/header sites
+        // chrono's Display for DateTime is "2024-01-02 03:04:05 +00:00", not RFC 3339.
+        //  each row: library, then the expected sites for the path, required query, date, nullable query and nullable header params.
         String[][] expected = {
-                {"reqwest", "since=p_path_since.to_rfc3339()", "(\"createdAfter\", &p_query_created_after.to_rfc3339())",
-                        "(\"day\", &param_value.to_string())",
-                        "(\"updatedAfter\", &param_value.to_rfc3339())", "header(\"X-Updated-At\", param_value.to_rfc3339())"},
-                {"reqwest-trait", "since=since.to_rfc3339()", "(\"createdAfter\", &created_after.to_rfc3339())",
-                        "(\"day\", &param_value.to_string())",
-                        "(\"updatedAfter\", &param_value.to_rfc3339())", "header(\"X-Updated-At\", local_var_param_value.to_rfc3339())"},
+                {"reqwest", "since=p_path_since.to_rfc3339()",
+                        "query_encode(\"createdAfter\", &p_query_created_after, \"form\", true)",
+                        "query_encode(\"day\", &param_value, \"form\", true)",
+                        "query_encode(\"updatedAfter\", &p_query_updated_after, \"form\", true)",
+                        "header(\"X-Updated-At\", param_value.to_rfc3339())"},
+                {"reqwest-trait", "since=since.to_rfc3339()",
+                        "query_encode(\"createdAfter\", &created_after, \"form\", true)",
+                        "query_encode(\"day\", &param_value, \"form\", true)",
+                        "query_encode(\"updatedAfter\", &updated_after, \"form\", true)",
+                        "header(\"X-Updated-At\", local_var_param_value.to_rfc3339())"},
                 {"hyper", "(\"since\".to_string(), since.to_rfc3339())", "(\"createdAfter\".to_string(), created_after.to_rfc3339())",
                         "let query_value = s.to_string();",
                         "(\"updatedAfter\".to_string(), param_value.to_rfc3339())", "(\"X-Updated-At\".to_string(), param_value.to_rfc3339())"},
@@ -782,9 +876,11 @@ public class RustClientCodegenTest {
                     .setOutputDir(target.toAbsolutePath().toString().replace("\\", "/"));
             List<File> files = new DefaultGenerator().opts(configurator.toClientOptInput()).generate();
             files.forEach(File::deleteOnExit);
-            Path outputPath = Path.of(target.toString(), "/src/apis/mod.rs");
+            Path outputPath = Path.of(target.toString(), "/src/apis/encoder.rs");
             TestUtils.assertFileExists(outputPath);
-            TestUtils.assertFileContains(outputPath, "percent_encoding::utf8_percent_encode(s.as_ref(), PATH_ENCODING_SET).to_string()");
+            TestUtils.assertFileContains(outputPath,
+                    "use percent_encoding::{utf8_percent_encode, NON_ALPHANUMERIC};",
+                    "utf8_percent_encode(s.as_ref(), ENCODING_SET).to_string()");
             TestUtils.assertFileContains(Path.of(target.toString(), "/Cargo.toml"), "percent-encoding");
         }
     }
@@ -838,10 +934,11 @@ public class RustClientCodegenTest {
                 // `configuration` is the first argument of every function, so the form field is renamed.
                 TestUtils.assertFileContains(outputPath,
                         "pub async fn create_import(configuration: &configuration::Configuration, param_configuration: Option<models::CreateImportRequestConfiguration>, color: Option<models::Color>, pets: Option<Vec<models::Pet>>)");
-                // Required nullable parameters are `Option`s.
+                // Required nullable parameters are `Option`s, and the query builder is handed the `Option`:
+                // a `None` is undefined, which sends nothing.
                 TestUtils.assertFileContains(outputPath,
                         "pub async fn delete_variables(configuration: &configuration::Configuration, paths: Option<Vec<String>>)",
-                        "if let Some(ref param_value) = p_query_paths {",
+                        "local_var_query.extend(crate::apis::query_encode(\"paths\", &p_query_paths, \"form\", true));",
                         "pub async fn upload(configuration: &configuration::Configuration, file: Option<std::path::PathBuf>)",
                         "if let Some(ref param_value) = p_form_file {");
                 // Models and arrays of models in a urlencoded form are sent as JSON, since they don't implement Display.

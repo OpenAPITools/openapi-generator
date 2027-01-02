@@ -156,153 +156,27 @@ pub {{#supportAsync}}async {{/supportAsync}}fn {{{operationId}}}(configuration: 
     {{/allParams}}
 {{/vendorExtensions.x-group-parameters}}
 
-    let uri_str = format!("{}{{{path}}}", configuration.base_path{{#pathParams}}, {{{baseName}}}={{#isString}}crate::apis::urlencode({{/isString}}{{{vendorExtensions.x-rust-param-identifier}}}{{^required}}.unwrap(){{/required}}{{#required}}{{#isNullable}}.unwrap(){{/isNullable}}{{/required}}{{#isArray}}.join(",").as_ref(){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^isString}}{{^isUuid}}{{^isPrimitiveType}}{{^isContainer}}.to_string(){{/isContainer}}{{/isPrimitiveType}}{{/isUuid}}{{/isString}}{{#isString}}){{/isString}}{{/pathParams}});
-    let mut req_builder = configuration.client.request(reqwest::Method::{{{httpMethod}}}, &uri_str);
-
-    {{#queryParams}}
+    let {{#queryParams}}{{#-first}}mut {{/-first}}{{/queryParams}}uri_str = format!("{}{{{path}}}", configuration.base_path{{#pathParams}}, {{{baseName}}}={{#isString}}crate::apis::urlencode({{/isString}}{{{vendorExtensions.x-rust-param-identifier}}}{{^required}}.unwrap(){{/required}}{{#required}}{{#isNullable}}.unwrap(){{/isNullable}}{{/required}}{{#isArray}}.join(",").as_ref(){{/isArray}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^isString}}{{^isUuid}}{{^isPrimitiveType}}{{^isContainer}}.to_string(){{/isContainer}}{{/isPrimitiveType}}{{/isUuid}}{{/isString}}{{#isString}}){{/isString}}{{/pathParams}});
+{{#queryParams}}
+    {{#-first}}
+    let mut local_var_query = Vec::new();
+    {{/-first}}
     {{#required}}
-    {{#isArray}}
-    {{^isNullable}}
-    req_builder = match "{{collectionFormat}}" {
-        "multi" => req_builder.query(&{{{vendorExtensions.x-rust-param-identifier}}}.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-        _ => req_builder.query(&[("{{{baseName}}}", &{{{vendorExtensions.x-rust-param-identifier}}}.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-    };
-    {{/isNullable}}
-    {{#isNullable}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        req_builder = match "{{collectionFormat}}" {
-            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-            _ => req_builder.query(&[("{{{baseName}}}", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-        };
-    }
-    {{/isNullable}}
-    {{/isArray}}
-    {{^isArray}}
-    {{^isNullable}}
-    {{#isMap}}
-    req_builder = req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(&{{{vendorExtensions.x-rust-param-identifier}}})?)]);
-    {{/isMap}}
-    {{^isMap}}
-    req_builder = req_builder.query(&[("{{{baseName}}}", &{{{vendorExtensions.x-rust-param-identifier}}}{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}})]);
-    {{/isMap}}
-    {{/isNullable}}
-    {{#isNullable}}
-    {{#isDeepObject}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        {{^isExplode}}
-        let params = crate::apis::parse_deep_object("{{{baseName}}}", &serde_json::to_value(param_value)?);
-        req_builder = req_builder.query(&params);
-        {{/isExplode}}
-        {{#isExplode}}
-        {{#isModel}}
-        req_builder = req_builder.query(&param_value);
-        {{/isModel}}
-        {{#isMap}}
-        let params = crate::apis::parse_deep_object("{{{baseName}}}", &serde_json::to_value(param_value)?);
-        req_builder = req_builder.query(&params);
-        {{/isMap}}
-        {{/isExplode}}
-    };
-    {{/isDeepObject}}
-    {{^isDeepObject}}
-    {{#isObject}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        req_builder = req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(param_value)?)]);
-    };
-    {{/isObject}}
-    {{#isModel}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        req_builder = req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(param_value)?)]);
-    };
-    {{/isModel}}
-    {{/isDeepObject}}
-    {{^isObject}}
-    {{^isModel}}
-    {{^isEnum}}
-    {{^isEnumRef}}
-    {{#isPrimitiveType}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        req_builder = req_builder.query(&[("{{{baseName}}}", &param_value{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}})]);
-    };
-    {{/isPrimitiveType}}
-    {{^isPrimitiveType}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        req_builder = req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(param_value)?)]);
-    };
-    {{/isPrimitiveType}}
-    {{/isEnumRef}}
-    {{/isEnum}}
-    {{#isEnum}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        req_builder = req_builder.query(&[("{{{baseName}}}", &param_value.to_string())]);
-    };
-    {{/isEnum}}
-    {{#isEnumRef}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        req_builder = req_builder.query(&[("{{{baseName}}}", &param_value.to_string())]);
-    };
-    {{/isEnumRef}}
-    {{/isModel}}
-    {{/isObject}}
-    {{/isNullable}}
-    {{/isArray}}
+    local_var_query.extend(crate::apis::query_encode("{{{baseName}}}", &{{{vendorExtensions.x-rust-param-identifier}}}, "{{{style}}}", {{isExplode}}));
     {{/required}}
     {{^required}}
-    if let Some(ref param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
-        {{#isArray}}
-        req_builder = match "{{collectionFormat}}" {
-            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("{{{baseName}}}".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-            _ => req_builder.query(&[("{{{baseName}}}", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-        };
-        {{/isArray}}
-        {{^isArray}}
-        {{#isDeepObject}}
-        {{^isExplode}}
-        let params = crate::apis::parse_deep_object("{{{baseName}}}", &serde_json::to_value(param_value)?);
-        req_builder = req_builder.query(&params);
-        {{/isExplode}}
-        {{#isExplode}}
-        {{#isModel}}
-        req_builder = req_builder.query(&param_value);
-        {{/isModel}}
-        {{#isMap}}
-        let params = crate::apis::parse_deep_object("{{{baseName}}}", &serde_json::to_value(param_value)?);
-        req_builder = req_builder.query(&params);
-        {{/isMap}}
-        {{/isExplode}}
-        {{/isDeepObject}}
-        {{^isDeepObject}}
-        {{#isObject}}
-        req_builder = req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(param_value)?)]);
-        {{/isObject}}
-        {{#isModel}}
-        req_builder = req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(param_value)?)]);
-        {{/isModel}}
-        {{#isEnum}}
-        req_builder = req_builder.query(&[("{{{baseName}}}", &param_value.to_string())]);
-        {{/isEnum}}
-        {{#isEnumRef}}
-        req_builder = req_builder.query(&[("{{{baseName}}}", &param_value.to_string())]);
-        {{/isEnumRef}}
-        {{^isObject}}
-        {{^isModel}}
-        {{^isEnum}}
-        {{^isEnumRef}}
-        {{#isPrimitiveType}}
-        req_builder = req_builder.query(&[("{{{baseName}}}", &param_value{{#vendorExtensions.x-rust-chrono-date-time}}.to_rfc3339(){{/vendorExtensions.x-rust-chrono-date-time}}{{^vendorExtensions.x-rust-chrono-date-time}}.to_string(){{/vendorExtensions.x-rust-chrono-date-time}})]);
-        {{/isPrimitiveType}}
-        {{^isPrimitiveType}}
-        req_builder = req_builder.query(&[("{{{baseName}}}", &serde_json::to_string(param_value)?)]);
-        {{/isPrimitiveType}}
-        {{/isEnumRef}}
-        {{/isEnum}}
-        {{/isModel}}
-        {{/isObject}}
-        {{/isDeepObject}}
-        {{/isArray}}
+    if let Some(param_value) = {{{vendorExtensions.x-rust-param-identifier}}} {
+        local_var_query.extend(crate::apis::query_encode("{{{baseName}}}", &param_value, "{{{style}}}", {{isExplode}}));
     }
     {{/required}}
+    {{#-last}}
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
+    {{/-last}}
     {{/queryParams}}
+    let mut req_builder = configuration.client.request(reqwest::Method::{{{httpMethod}}}, &uri_str);
+
     {{#hasAuthMethods}}
     {{#authMethods}}
     {{#isApiKey}}

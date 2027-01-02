@@ -59,9 +59,7 @@ impl StoreApi for StoreApiClient {
     /// For valid response try integer IDs with value < 1000. Anything above 1000 or nonintegers will generate API errors
     async fn delete_order<'order_id>(&self, order_id: &'order_id str) -> Result<(), Error<DeleteOrderError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/store/order/{orderId}", local_var_configuration.base_path, orderId=crate::apis::urlencode(order_id));
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::DELETE, local_var_uri_str.as_str());
 
@@ -87,9 +85,7 @@ impl StoreApi for StoreApiClient {
     /// Returns a map of status codes to quantities
     async fn get_inventory<>(&self, ) -> Result<std::collections::HashMap<String, i32>, Error<GetInventoryError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/store/inventory", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
@@ -133,9 +129,7 @@ impl StoreApi for StoreApiClient {
     /// For valid response try integer IDs with value <= 5 or > 10. Other values will generate exceptions
     async fn get_order_by_id<'order_id>(&self, order_id: i64) -> Result<models::Order, Error<GetOrderByIdError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/store/order/{orderId}", local_var_configuration.base_path, orderId=order_id);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::GET, local_var_uri_str.as_str());
 
@@ -171,9 +165,7 @@ impl StoreApi for StoreApiClient {
     /// 
     async fn place_order<'order>(&self, order: models::Order) -> Result<models::Order, Error<PlaceOrderError>> {
         let local_var_configuration = &self.configuration;
-
         let local_var_client = &local_var_configuration.client;
-
         let local_var_uri_str = format!("{}/store/order", local_var_configuration.base_path);
         let mut local_var_req_builder = local_var_client.request(reqwest::Method::POST, local_var_uri_str.as_str());
 

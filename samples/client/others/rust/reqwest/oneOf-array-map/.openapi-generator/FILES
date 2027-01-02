@@ -9,6 +9,7 @@ docs/Grape.md
 git_push.sh
 src/apis/configuration.rs
 src/apis/default_api.rs
+src/apis/encoder.rs
 src/apis/mod.rs
 src/lib.rs
 src/models/apple.rs

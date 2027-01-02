@@ -38,16 +38,20 @@ pub async fn get_aggregate_data(configuration: &configuration::Configuration, st
     let p_query_time_bucket = time_bucket;
     let p_query_sort_direction = sort_direction;
 
-    let uri_str = format!("{}/aggregate", configuration.base_path);
+    let mut uri_str = format!("{}/aggregate", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_time_bucket {
+        local_var_query.extend(crate::apis::query_encode("timeBucket", &param_value, "form", true));
+    }
+    if let Some(param_value) = p_query_sort_direction {
+        local_var_query.extend(crate::apis::query_encode("sortDirection", &param_value, "form", true));
+    }
+    local_var_query.extend(crate::apis::query_encode("status", &p_query_status, "form", true));
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_query_time_bucket {
-        req_builder = req_builder.query(&[("timeBucket", &param_value.to_string())]);
-    }
-    if let Some(ref param_value) = p_query_sort_direction {
-        req_builder = req_builder.query(&[("sortDirection", &param_value.to_string())]);
-    }
-    req_builder = req_builder.query(&[("status", &p_query_status.to_string())]);
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -82,15 +86,19 @@ pub async fn get_items(configuration: &configuration::Configuration, category: O
     let p_query_category = category;
     let p_query_priority = priority;
 
-    let uri_str = format!("{}/items", configuration.base_path);
+    let mut uri_str = format!("{}/items", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_category {
+        local_var_query.extend(crate::apis::query_encode("category", &param_value, "form", true));
+    }
+    if let Some(param_value) = p_query_priority {
+        local_var_query.extend(crate::apis::query_encode("priority", &param_value, "form", true));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_query_category {
-        req_builder = req_builder.query(&[("category", &param_value.to_string())]);
-    }
-    if let Some(ref param_value) = p_query_priority {
-        req_builder = req_builder.query(&[("priority", &param_value.to_string())]);
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }

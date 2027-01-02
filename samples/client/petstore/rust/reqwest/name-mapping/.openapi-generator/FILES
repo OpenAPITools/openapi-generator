@@ -6,6 +6,7 @@ docs/FakeApi.md
 docs/PropertyNameMapping.md
 git_push.sh
 src/apis/configuration.rs
+src/apis/encoder.rs
 src/apis/fake_api.rs
 src/apis/mod.rs
 src/lib.rs

@@ -28,6 +28,7 @@ docs/PizzaSpeziale.md
 git_push.sh
 src/apis/bar_api.rs
 src/apis/configuration.rs
+src/apis/encoder.rs
 src/apis/foo_api.rs
 src/apis/mod.rs
 src/lib.rs

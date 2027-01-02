@@ -6,6 +6,7 @@ docs/UploadResponse.md
 git_push.sh
 src/apis/configuration.rs
 src/apis/default_api.rs
+src/apis/encoder.rs
 src/apis/mod.rs
 src/lib.rs
 src/models/mod.rs

@@ -29,24 +29,20 @@ pub fn list_items(configuration: &configuration::Configuration, scope: Option<st
     let p_query_filter = filter;
     let p_query_extra = extra;
 
-    let uri_str = format!("{}/items", configuration.base_path);
+    let mut uri_str = format!("{}/items", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_filter {
+        local_var_query.extend(crate::apis::query_encode("filter", &param_value, "deepObject", true));
+    }
+    if let Some(param_value) = p_query_extra {
+        local_var_query.extend(crate::apis::query_encode("extra", &param_value, "deepObject", true));
+    }
+    local_var_query.extend(crate::apis::query_encode("scope", &p_query_scope, "deepObject", true));
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_query_filter {
-        let params = crate::apis::parse_deep_object("filter", &serde_json::to_value(param_value)?);
-        req_builder = req_builder.query(&params);
-    }
-    if let Some(ref param_value) = p_query_extra {
-        let params = crate::apis::parse_deep_object("extra", &serde_json::to_value(param_value)?);
-        req_builder = req_builder.query(&params);
-    }
-    if let Some(ref param_value) = p_query_scope {
-        let params = crate::apis::parse_deep_object("scope", &serde_json::to_value(param_value)?);
-        req_builder = req_builder.query(&params);
-    };
-    if let Some(ref param_value) = p_query_scope {
-        req_builder = req_builder.query(&[("scope", &serde_json::to_string(param_value)?)]);
-    };
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }

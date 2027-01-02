@@ -35,6 +35,7 @@ docs/TestingApi.md
 docs/UserApi.md
 git_push.sh
 src/apis/configuration.rs
+src/apis/encoder.rs
 src/apis/fake_api.rs
 src/apis/mod.rs
 src/apis/pet_api.rs

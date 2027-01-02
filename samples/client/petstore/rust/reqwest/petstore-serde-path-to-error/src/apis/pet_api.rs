@@ -180,19 +180,17 @@ pub async fn find_pets_by_status(configuration: &configuration::Configuration, s
     let p_query_status = status;
     let p_query_type = r#type;
 
-    let uri_str = format!("{}/pet/findByStatus", configuration.base_path);
+    let mut uri_str = format!("{}/pet/findByStatus", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    local_var_query.extend(crate::apis::query_encode("status", &p_query_status, "form", false));
+    if let Some(param_value) = p_query_type {
+        local_var_query.extend(crate::apis::query_encode("type", &param_value, "form", false));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    req_builder = match "csv" {
-        "multi" => req_builder.query(&p_query_status.into_iter().map(|p| ("status".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-        _ => req_builder.query(&[("status", &p_query_status.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-    };
-    if let Some(ref param_value) = p_query_type {
-        req_builder = match "csv" {
-            "multi" => req_builder.query(&param_value.into_iter().map(|p| ("type".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-            _ => req_builder.query(&[("type", &param_value.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-        };
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -231,13 +229,14 @@ pub async fn find_pets_by_tags(configuration: &configuration::Configuration, tag
     // add a prefix to parameters to efficiently prevent name collisions
     let p_query_tags = tags;
 
-    let uri_str = format!("{}/pet/findByTags", configuration.base_path);
+    let mut uri_str = format!("{}/pet/findByTags", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    local_var_query.extend(crate::apis::query_encode("tags", &p_query_tags, "form", false));
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    req_builder = match "csv" {
-        "multi" => req_builder.query(&p_query_tags.into_iter().map(|p| ("tags".to_owned(), p.to_string())).collect::<Vec<(std::string::String, std::string::String)>>()),
-        _ => req_builder.query(&[("tags", &p_query_tags.into_iter().map(|p| p.to_string()).collect::<Vec<String>>().join(",").to_string())]),
-    };
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -320,12 +319,16 @@ pub async fn pets_explode_post(configuration: &configuration::Configuration, pag
     // add a prefix to parameters to efficiently prevent name collisions
     let p_query_page_explode = page_explode;
 
-    let uri_str = format!("{}/pets/explode", configuration.base_path);
+    let mut uri_str = format!("{}/pets/explode", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_page_explode {
+        local_var_query.extend(crate::apis::query_encode("pageExplode", &param_value, "deepObject", true));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = p_query_page_explode {
-        req_builder = req_builder.query(&param_value);
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
@@ -360,12 +363,16 @@ pub async fn pets_post(configuration: &configuration::Configuration, page: Optio
     // add a prefix to parameters to efficiently prevent name collisions
     let p_query_page = page;
 
-    let uri_str = format!("{}/pets", configuration.base_path);
+    let mut uri_str = format!("{}/pets", configuration.base_path);
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_page {
+        local_var_query.extend(crate::apis::query_encode("page", &param_value, "form", true));
+    }
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::POST, &uri_str);
 
-    if let Some(ref param_value) = p_query_page {
-        req_builder = req_builder.query(&[("page", &serde_json::to_string(param_value)?)]);
-    }
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }

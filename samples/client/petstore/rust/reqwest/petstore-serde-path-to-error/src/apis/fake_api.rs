@@ -34,13 +34,17 @@ pub async fn test_nullable_required_param(configuration: &configuration::Configu
     let p_header_uppercase = uppercase;
     let p_query_content = content;
 
-    let uri_str = format!("{}/fake/user/{user_name}", configuration.base_path, user_name=crate::apis::urlencode(p_path_user_name));
+    let mut uri_str = format!("{}/fake/user/{user_name}", configuration.base_path, user_name=crate::apis::urlencode(p_path_user_name));
+    let mut local_var_query = Vec::new();
+    if let Some(param_value) = p_query_content {
+        local_var_query.extend(crate::apis::query_encode("content", &param_value, "form", true));
+    }
+    local_var_query.extend(crate::apis::query_encode("anyType", &p_query_any_type, "form", true));
+    if !local_var_query.is_empty() {
+        uri_str = format!("{}?{}", uri_str, local_var_query.join("&"));
+    }
     let mut req_builder = configuration.client.request(reqwest::Method::GET, &uri_str);
 
-    if let Some(ref param_value) = p_query_content {
-        req_builder = req_builder.query(&[("content", &param_value.to_string())]);
-    }
-    req_builder = req_builder.query(&[("anyType", &p_query_any_type.to_string())]);
     if let Some(ref user_agent) = configuration.user_agent {
         req_builder = req_builder.header(reqwest::header::USER_AGENT, user_agent.clone());
     }
