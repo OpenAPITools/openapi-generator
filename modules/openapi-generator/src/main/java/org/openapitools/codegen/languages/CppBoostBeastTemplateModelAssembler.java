@@ -653,7 +653,8 @@ final class CppBoostBeastTemplateModelAssembler {
                 }
             }
             op.path = path.replaceFirst("/$", "");
-            op.vendorExtensions.put("x-codegen-cpp-path", cppString(op.path));
+            // Keep the original OpenAPI path in requests; the normalized path is used for grouping.
+            op.vendorExtensions.put("x-codegen-cpp-path", cppString(path));
 
             op.vendorExtensions.put("x-codegen-resource-name", resourceNameCamelCase);
 

@@ -315,6 +315,12 @@ public class CppBoostBeastClientApiCodegenTest {
         String postSamePathMethod = extractMethod(generatedApiSource, "RegressionApi::postSamePath(");
         assertTrue(getSamePathMethod.contains("m_client->execute(\"GET\""));
         assertTrue(postSamePathMethod.contains("m_client->execute(\"POST\""));
+        assertTrue(getSamePathMethod.contains(
+                "operationServerPrefix(m_context, \"\") + \"/same-path\""));
+        assertTrue(extractMethod(generatedApiSource, "RegressionApi::getSamePathWithTrailingSlash(").contains(
+                "operationServerPrefix(m_context, \"\") + \"/same-path/\""));
+        assertTrue(extractMethod(generatedApiSource, "RegressionApi::getRootPath(").contains(
+                "operationServerPrefix(m_context, \"\") + \"/\""));
     }
 
     @Test
