@@ -1,13 +1,11 @@
 package {{configPackage}};
 
-{{#authMethods}}
-{{#isBasicBasic}}
+{{#hasHttpBasicMethods}}
 import feign.auth.BasicAuthRequestInterceptor;
 {{^hasApiKeyMethods}}
 import org.springframework.beans.factory.annotation.Value;
 {{/hasApiKeyMethods}}
-{{/isBasicBasic}}
-{{/authMethods}}
+{{/hasHttpBasicMethods}}
 {{#hasAuthMethods}}
 import org.springframework.context.annotation.Bean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,6 +13,9 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.beans.factory.annotation.Value;
 {{/hasApiKeyMethods}}
 {{#hasOAuthMethods}}
+{{#multipleOAuthClients}}
+import org.springframework.beans.factory.annotation.Qualifier;
+{{/multipleOAuthClients}}
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizeRequest;
@@ -40,43 +41,46 @@ public class ClientConfiguration {
 {{#authMethods}}
     {{#isBasicBasic}}
   @Value("${{openbrace}}{{#lambda.lowercase}}{{{title}}}{{/lambda.lowercase}}.security.{{{name}}}.username:{{closebrace}}")
-  private String {{{name}}}Username;
+  private String {{{vendorExtensions.x-bean-prefix}}}Username;
 
   @Value("${{openbrace}}{{#lambda.lowercase}}{{{title}}}{{/lambda.lowercase}}.security.{{{name}}}.password:{{closebrace}}")
-  private String {{{name}}}Password;
+  private String {{{vendorExtensions.x-bean-prefix}}}Password;
 
   @Bean
   @ConditionalOnProperty(name = "{{#lambda.lowercase}}{{{title}}}{{/lambda.lowercase}}.security.{{{name}}}.username")
-  public BasicAuthRequestInterceptor {{{name}}}RequestInterceptor() {
-    return new BasicAuthRequestInterceptor(this.{{{name}}}Username, this.{{{name}}}Password);
+  public BasicAuthRequestInterceptor {{{vendorExtensions.x-bean-prefix}}}RequestInterceptor() {
+    return new BasicAuthRequestInterceptor(this.{{{vendorExtensions.x-bean-prefix}}}Username, this.{{{vendorExtensions.x-bean-prefix}}}Password);
   }
 
     {{/isBasicBasic}}
     {{#isApiKey}}
   @Value("${{openbrace}}{{#lambda.lowercase}}{{{title}}}{{/lambda.lowercase}}.security.{{{name}}}.key:{{closebrace}}")
-  private String {{{name}}}Key;
+  private String {{{vendorExtensions.x-bean-prefix}}}Key;
 
   @Bean
   @ConditionalOnProperty(name = "{{#lambda.lowercase}}{{{title}}}{{/lambda.lowercase}}.security.{{{name}}}.key")
-  public ApiKeyRequestInterceptor {{{name}}}RequestInterceptor() {
-    return new ApiKeyRequestInterceptor({{#isKeyInHeader}}"header"{{/isKeyInHeader}}{{^isKeyInHeader}}"query"{{/isKeyInHeader}}, "{{{keyParamName}}}", this.{{{name}}}Key);
+  public ApiKeyRequestInterceptor {{{vendorExtensions.x-bean-prefix}}}RequestInterceptor() {
+    return new ApiKeyRequestInterceptor({{#isKeyInHeader}}"header"{{/isKeyInHeader}}{{^isKeyInHeader}}"query"{{/isKeyInHeader}}, "{{{keyParamName}}}", this.{{{vendorExtensions.x-bean-prefix}}}Key);
   }
 
     {{/isApiKey}}
     {{#isOAuth}}
+    {{#vendorExtensions.x-first-flow}}
   private static final String CLIENT_PRINCIPAL_{{#lambda.uppercase}}{{{flow}}}{{/lambda.uppercase}} = "oauth2FeignClient";
+    {{/vendorExtensions.x-first-flow}}
 
   @Bean
-  @ConditionalOnProperty( prefix = "spring.security.oauth2.client.registration.{{{name}}}{{#lambda.pascalcase}}{{{flow}}}{{/lambda.pascalcase}}", name = "enabled", havingValue = "true" )
-  public OAuth2RequestInterceptor {{{flow}}}OAuth2RequestInterceptor(final OAuth2AuthorizedClientManager {{{flow}}}AuthorizedClientManager ) {
-     return new OAuth2RequestInterceptor(OAuth2AuthorizeRequest.withClientRegistrationId("{{{name}}}{{#lambda.pascalcase}}{{{flow}}}{{/lambda.pascalcase}}")
+  @ConditionalOnProperty( prefix = "spring.security.oauth2.client.registration.{{{vendorExtensions.x-registration-id}}}", name = "enabled", havingValue = "true" )
+  public OAuth2RequestInterceptor {{{vendorExtensions.x-bean-prefix}}}OAuth2RequestInterceptor({{#multipleOAuthClients}}
+        @Qualifier("{{{vendorExtensions.x-bean-prefix}}}AuthorizedClientManager") {{/multipleOAuthClients}}final OAuth2AuthorizedClientManager {{{vendorExtensions.x-bean-prefix}}}AuthorizedClientManager ) {
+     return new OAuth2RequestInterceptor(OAuth2AuthorizeRequest.withClientRegistrationId("{{{vendorExtensions.x-registration-id}}}")
             .principal( new AnonymousAuthenticationToken( CLIENT_PRINCIPAL_{{#lambda.uppercase}}{{{flow}}}{{/lambda.uppercase}}, CLIENT_PRINCIPAL_{{#lambda.uppercase}}{{{flow}}}{{/lambda.uppercase}}, AuthorityUtils.createAuthorityList( "ROLE_ANONYMOUS" ) ) )
-            .build(), {{{flow}}}AuthorizedClientManager );
+            .build(), {{{vendorExtensions.x-bean-prefix}}}AuthorizedClientManager );
   }
 
   @Bean
-  @ConditionalOnProperty( prefix = "spring.security.oauth2.client.registration.{{{name}}}{{#lambda.pascalcase}}{{{flow}}}{{/lambda.pascalcase}}", name = "enabled", havingValue = "true" )
-  public OAuth2AuthorizedClientManager {{{flow}}}AuthorizedClientManager(ClientRegistrationRepository clientRegistrationRepository,
+  @ConditionalOnProperty( prefix = "spring.security.oauth2.client.registration.{{{vendorExtensions.x-registration-id}}}", name = "enabled", havingValue = "true" )
+  public OAuth2AuthorizedClientManager {{{vendorExtensions.x-bean-prefix}}}AuthorizedClientManager(ClientRegistrationRepository clientRegistrationRepository,
         OAuth2AuthorizedClientService authorizedClientService ) {
     return new AuthorizedClientServiceOAuth2AuthorizedClientManager( clientRegistrationRepository, authorizedClientService );
   }

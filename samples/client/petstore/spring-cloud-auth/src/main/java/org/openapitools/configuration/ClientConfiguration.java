@@ -2,6 +2,7 @@ package org.openapitools.configuration;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.oauth2.client.AuthorizedClientServiceOAuth2AuthorizedClientManager;
 import org.springframework.security.oauth2.client.OAuth2AuthorizeRequest;
@@ -26,7 +27,8 @@ public class ClientConfiguration {
 
   @Bean
   @ConditionalOnProperty( prefix = "spring.security.oauth2.client.registration.oAuth2Application", name = "enabled", havingValue = "true" )
-  public OAuth2RequestInterceptor applicationOAuth2RequestInterceptor(final OAuth2AuthorizedClientManager applicationAuthorizedClientManager ) {
+  public OAuth2RequestInterceptor applicationOAuth2RequestInterceptor(
+        @Qualifier("applicationAuthorizedClientManager") final OAuth2AuthorizedClientManager applicationAuthorizedClientManager ) {
      return new OAuth2RequestInterceptor(OAuth2AuthorizeRequest.withClientRegistrationId("oAuth2Application")
             .principal( new AnonymousAuthenticationToken( CLIENT_PRINCIPAL_APPLICATION, CLIENT_PRINCIPAL_APPLICATION, AuthorityUtils.createAuthorityList( "ROLE_ANONYMOUS" ) ) )
             .build(), applicationAuthorizedClientManager );
@@ -42,7 +44,8 @@ public class ClientConfiguration {
 
   @Bean
   @ConditionalOnProperty( prefix = "spring.security.oauth2.client.registration.oAuth2AccessCode", name = "enabled", havingValue = "true" )
-  public OAuth2RequestInterceptor accessCodeOAuth2RequestInterceptor(final OAuth2AuthorizedClientManager accessCodeAuthorizedClientManager ) {
+  public OAuth2RequestInterceptor accessCodeOAuth2RequestInterceptor(
+        @Qualifier("accessCodeAuthorizedClientManager") final OAuth2AuthorizedClientManager accessCodeAuthorizedClientManager ) {
      return new OAuth2RequestInterceptor(OAuth2AuthorizeRequest.withClientRegistrationId("oAuth2AccessCode")
             .principal( new AnonymousAuthenticationToken( CLIENT_PRINCIPAL_ACCESSCODE, CLIENT_PRINCIPAL_ACCESSCODE, AuthorityUtils.createAuthorityList( "ROLE_ANONYMOUS" ) ) )
             .build(), accessCodeAuthorizedClientManager );

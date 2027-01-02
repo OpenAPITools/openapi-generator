@@ -1413,12 +1413,64 @@ public class SpringCodegen extends AbstractJavaCodegen
         if (SPRING_CLOUD_LIBRARY.equals(library)) {
             final List<CodegenSecurity> authMethods = (List<CodegenSecurity>) objs.get("authMethods");
             if (authMethods != null) {
-                for (final CodegenSecurity authMethod : authMethods) {
-                    authMethod.name = camelize(sanitizeName(authMethod.name), LOWERCASE_FIRST_LETTER);
-                }
+                configureSpringCloudAuth(authMethods, objs);
             }
         }
         return objs;
+    }
+
+    /**
+     * Keep the existing registration keys and flow-based bean names wherever they are unique.
+     * Each OAuth flow is a separate entry, even when several flows belong to one scheme.
+     */
+    private void configureSpringCloudAuth(List<CodegenSecurity> authMethods, Map<String, Object> data) {
+        Map<String, Integer> flowCounts = new HashMap<>();
+        Set<String> interceptorNames = new HashSet<>();
+        Set<String> propertyNames = new HashSet<>();
+        for (CodegenSecurity auth : authMethods) {
+            auth.name = camelize(sanitizeName(auth.name), LOWERCASE_FIRST_LETTER);
+            if (auth.isOAuth) {
+                flowCounts.merge(auth.flow, 1, Integer::sum);
+            } else if (auth.isBasicBasic || auth.isApiKey) {
+                auth.name = uniqueSpringCloudName(StringUtils.defaultIfEmpty(auth.name, "auth"),
+                        auth.isApiKey ? ".key" : ".username", propertyNames);
+                auth.vendorExtensions.put("x-bean-prefix",
+                        uniqueSpringCloudName(springCloudIdentifier(auth.name), "RequestInterceptor", interceptorNames));
+            }
+        }
+
+        Set<String> registrations = new HashSet<>();
+        Set<String> principals = new HashSet<>();
+        for (CodegenSecurity auth : authMethods) {
+            if (!auth.isOAuth) {
+                continue;
+            }
+
+            String registration = uniqueSpringCloudName(auth.name + camelize(auth.flow), "", registrations);
+            String variable = springCloudIdentifier(registration);
+            String prefix = flowCounts.get(auth.flow) == 1 ? auth.flow : variable;
+            String bean = uniqueSpringCloudName(prefix, "OAuth2RequestInterceptor", interceptorNames);
+
+            auth.vendorExtensions.put("x-registration-id", registration);
+            auth.vendorExtensions.put("x-properties-variable", variable);
+            auth.vendorExtensions.put("x-bean-prefix", bean);
+            auth.vendorExtensions.put("x-first-flow", principals.add(auth.flow));
+        }
+        data.put("multipleOAuthClients", registrations.size() > 1);
+    }
+
+    /** Disambiguate normalized names using the complete property or bean name as the key. */
+    private String uniqueSpringCloudName(String base, String suffix, Set<String> used) {
+        String name = base;
+        for (int i = 2; !used.add(name + suffix); i++) {
+            name = base + i;
+        }
+        return name;
+    }
+
+    /** Registration IDs and property names may start with a digit, Java identifiers may not. */
+    private String springCloudIdentifier(String name) {
+        return Character.isJavaIdentifierStart(name.charAt(0)) ? name : "_" + name;
     }
 
     @Override

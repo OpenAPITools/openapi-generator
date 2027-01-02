@@ -1,0 +1,37 @@
+openapi: 3.0.0
+info:
+  version: 1.0.0
+  title: My API
+  description: some description
+components:
+  securitySchemes:
+    oAuth2ClientCredentials1:
+      type: oauth2
+      description: description
+      flows:
+        clientCredentials:
+          tokenUrl: https://example.com/1
+          scopes:
+            write: allows modifying resources
+            read: allows reading resources
+    oAuth2ClientCredentials2:
+      type: oauth2
+      description: description
+      flows:
+        clientCredentials:
+          tokenUrl: https://example.com/2
+          scopes:
+            write: allows modifying resources
+            read: allows reading resources
+
+security:
+  - oAuth2ClientCredentials1:
+      - read
+      - write
+
+paths:
+  /test:
+    get:
+      responses:
+        '200':
+          description: some description
