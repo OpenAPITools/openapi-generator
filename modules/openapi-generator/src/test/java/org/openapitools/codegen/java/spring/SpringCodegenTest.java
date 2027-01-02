@@ -1986,6 +1986,16 @@ public class SpringCodegenTest {
         assertFileNotContains(filePath, "spring.security.oauth2.client.registration.oAuth2Application.scope");
     }
 
+    @Test(dataProvider = "springLibraries")
+    public void performBeanValidationIncludesValidationStarter_issue19428(String library, int springBootVersion) throws IOException {
+        Map<String, File> files = generateFromContract("src/test/resources/3_0/issue_4876_format_email.yaml", library,
+                Map.of(USE_BEANVALIDATION, false, PERFORM_BEANVALIDATION, true,
+                        USE_SPRING_BOOT3, springBootVersion == 3, USE_SPRING_BOOT4, springBootVersion == 4));
+
+        assertThat(files.get("pom.xml")).content()
+                .containsOnlyOnce("<artifactId>spring-boot-starter-validation</artifactId>");
+    }
+
     @Test
     public void useBeanValidationTruePerformBeanValidationFalseForFormatEmail() throws IOException {
         beanValidationForFormatEmail(true, false, "@javax.validation.constraints.Email", "@org.hibernate.validator.constraints.Email");
@@ -8394,8 +8404,8 @@ public class SpringCodegenTest {
                 .containsWithName("Max");
     }
 
-    @DataProvider(name = "jspecifyLibraries")
-    public Object[][] jspecifyLibraries() {
+    @DataProvider(name = "springLibraries")
+    public Object[][] springLibraries() {
         return new Object[][]{
                 {SPRING_BOOT, 2},
                 {SPRING_BOOT, 3},
@@ -8408,7 +8418,7 @@ public class SpringCodegenTest {
         };
     }
 
-    @Test(dataProvider = "jspecifyLibraries")
+    @Test(dataProvider = "springLibraries")
     public void testJspecify(String library, int springBootVersion) throws IOException {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
         boolean useJakarta = springBootVersion >2;
@@ -8504,7 +8514,7 @@ public class SpringCodegenTest {
         }
     }
 
-    @Test(dataProvider = "jspecifyLibraries")
+    @Test(dataProvider = "springLibraries")
     public void testJspecify_openapiNullable(String library, int springBootVersion) throws IOException {
         String springVersionProperty = springBootVersion == 4? USE_SPRING_BOOT4: USE_SPRING_BOOT3;
         boolean useJakarta = springBootVersion >2;

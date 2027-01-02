@@ -650,6 +650,7 @@ public class SpringCodegen extends AbstractJavaCodegen
         convertPropertyToBooleanAndWriteBack(USE_TAGS, this::setUseTags);
         convertPropertyToBooleanAndWriteBack(USE_BEANVALIDATION, this::setUseBeanValidation);
         convertPropertyToBooleanAndWriteBack(PERFORM_BEANVALIDATION, this::setPerformBeanValidation);
+        additionalProperties.put("useValidationStarter", useBeanValidation || performBeanValidation);
         convertPropertyToBooleanAndWriteBack(USE_OPTIONAL, this::setUseOptional);
         convertPropertyToBooleanAndWriteBack(API_FIRST, this::setApiFirst);
         convertPropertyToBooleanAndWriteBack(HATEOAS, this::setHateoas);
