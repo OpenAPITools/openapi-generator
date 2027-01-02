@@ -13,6 +13,7 @@ object Serializer {
         .add(ByteArrayAdapter())
         .add(URIAdapter())
         .add(SerializeNullAdapterFactory)
+        .add(org.openapitools.client.models.Code::class.java, NumericEnumAdapter(org.openapitools.client.models.Code.entries) { it.value })
         .add(KotlinJsonAdapterFactory())
         .add(BigDecimalAdapter())
         .add(BigIntegerAdapter())

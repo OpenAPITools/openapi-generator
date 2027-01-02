@@ -18,8 +18,13 @@ import com.squareup.moshi.adapters.EnumJsonAdapter
 {{#allowableValues}}
 {{#enumVars}}
 {{#-last}}
+{{#isNumeric}}
+            .add({{modelPackage}}.{{classname}}::class.java, NumericEnumAdapter({{modelPackage}}.{{classname}}.entries, {{modelPackage}}.{{classname}}.{{&name}}) { it.value })
+{{/isNumeric}}
+{{^isNumeric}}
             .add({{modelPackage}}.{{classname}}::class.java, EnumJsonAdapter.create({{modelPackage}}.{{classname}}::class.java)
                 .withUnknownFallback({{modelPackage}}.{{classname}}.{{&name}}).nullSafe())
+{{/isNumeric}}
 {{/-last}}
 {{/enumVars}}
 {{/allowableValues}}
@@ -32,8 +37,18 @@ import com.squareup.moshi.adapters.EnumJsonAdapter
 {{#allowableValues}}
 {{#enumVars}}
 {{#-last}}
+{{#isNumeric}}
+            .add({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}::class.java, NumericEnumAdapter({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}.entries, {{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}.{{&name}}) { it.value })
+{{/isNumeric}}
+{{#mostInnerItems.isNumeric}}
+            .add({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}::class.java, NumericEnumAdapter({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}.entries, {{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}.{{&name}}) { it.value })
+{{/mostInnerItems.isNumeric}}
+{{^isNumeric}}
+{{^mostInnerItems.isNumeric}}
             .add({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}::class.java, EnumJsonAdapter.create({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}::class.java)
                 .withUnknownFallback({{modelPackage}}.{{classname}}.{{{nameInPascalCase}}}.{{&name}}).nullSafe())
+{{/mostInnerItems.isNumeric}}
+{{/isNumeric}}
 {{/-last}}
 {{/enumVars}}
 {{/allowableValues}}
