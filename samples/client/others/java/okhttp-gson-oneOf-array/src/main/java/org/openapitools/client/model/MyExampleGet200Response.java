@@ -73,9 +73,7 @@ public class MyExampleGet200Response extends AbstractOpenApiSchema {
                 return null; // this class only serializes 'MyExampleGet200Response' and its subtypes
             }
             final TypeAdapter<JsonElement> elementAdapter = gson.getAdapter(JsonElement.class);
-
-            final Type typeInstanceListOneOf1 = new TypeToken<List<@Valid OneOf1>>(){}.getType();
-            final TypeAdapter<List<@Valid OneOf1>> adapterListOneOf1 = (TypeAdapter<List<@Valid OneOf1>>) gson.getDelegateAdapter(this, TypeToken.get(typeInstanceListOneOf1));
+            final TypeAdapter<List<@Valid OneOf1>> adapterListOneOf1 = gson.getDelegateAdapter(this, new TypeToken<List<@Valid OneOf1>>() {});
             final TypeAdapter<OneOf1> adapterOneOf1 = gson.getDelegateAdapter(this, TypeToken.get(OneOf1.class));
 
             return (TypeAdapter<T>) new TypeAdapter<MyExampleGet200Response>() {

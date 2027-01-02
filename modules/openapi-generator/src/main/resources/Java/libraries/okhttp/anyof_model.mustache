@@ -173,6 +173,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
     {{/isAdditionalPropertiesTrue}}
 
     {{#isGson}}
+{{>gson_anyof_map_validation}}
     /**
      * Validates the JSON Element and throws an exception if issues found
      *
@@ -188,6 +189,10 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
         {{^vendorExtensions.x-duplicated-data-type}}
         try {
             // validate the JSON object to see if any exception is thrown
+            {{#isMap}}
+            validate{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}(jsonElement);
+            {{/isMap}}
+            {{^isMap}}
             {{#isModel}}
             {{#hasChildren}}
             {{{dataType}}}.validateJsonElement(jsonElement);
@@ -199,14 +204,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
             }
             {{/isArray}}
             {{^isArray}}
-            {{#isMap}}
-            if (!jsonElement.isJsonObject()) {
-                throw new IllegalArgumentException(String.format("Expected json element to be a object type in the JSON string but got `%s`", jsonElement.toString()));
-            }
-            {{/isMap}}
-            {{^isMap}}
             {{{dataType}}}.validateJsonElement(jsonElement);
-            {{/isMap}}
             {{/isArray}}
             {{/hasChildren}}
             {{/isModel}}
@@ -240,34 +238,11 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
             {{/items}}
             {{/isArray}}
             {{^isArray}}
-            {{#isMap}}
-            if (!jsonElement.isJsonObject()) {
-                throw new IllegalArgumentException(String.format("Expected json element to be a object type in the JSON string but got `%s`", jsonElement.toString()));
-            }
-            {{#items}}
-            {{^isAnyType}}
-            for (Map.Entry<String, JsonElement> entry : jsonElement.getAsJsonObject().entrySet()) {
-                {{#isNumber}}
-                if (!entry.getValue().getAsJsonPrimitive().isNumber()) {
-                    throw new IllegalArgumentException(String.format("Expected map values to be of type Number in the JSON string but got `%s`", entry.getValue().toString()));
-                }
-                {{/isNumber}}
-                {{^isNumber}}
-                if (!entry.getValue().getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}()) {
-                    throw new IllegalArgumentException(String.format("Expected map values to be of type {{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}} in the JSON string but got `%s`", entry.getValue().toString()));
-                }
-                {{/isNumber}}
-            }
-            {{/isAnyType}}
-            {{/items}}
-            {{/isMap}}
-            {{^isMap}}
             {{^isAnyType}}
             if (!jsonElement.getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}()) {
                 throw new IllegalArgumentException(String.format("Expected json element to be of type {{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}} in the JSON string but got `%s`", jsonElement.toString()));
             }
             {{/isAnyType}}
-            {{/isMap}}
             {{/isArray}}
             {{/isPrimitiveType}}
             {{^isPrimitiveType}}
@@ -292,38 +267,17 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
             }
             {{/isArray}}
             {{^isArray}}
-            {{#isMap}}
-            if (!jsonElement.isJsonObject()) {
-                throw new IllegalArgumentException(String.format("Expected json element to be a object type in the JSON string but got `%s`", jsonElement.toString()));
-            }
-            for (Map.Entry<String, JsonElement> entry : jsonElement.getAsJsonObject().entrySet()) {
-                {{#items.isModel}}
-                {{{items.dataType}}}.validateJsonElement(entry.getValue());
-                {{/items.isModel}}
-                {{^items.isModel}}
-                {{#items.isUuid}}
-                UUID.fromString(entry.getValue().getAsString());
-                {{/items.isUuid}}
-                {{^items.isUuid}}
-                if (!entry.getValue().isJsonPrimitive()) {
-                    throw new IllegalArgumentException(String.format("Expected map values to be a primitive type in the JSON string but got `%s`", entry.getValue().toString()));
-                }
-                {{/items.isUuid}}
-                {{/items.isModel}}
-            }
-            {{/isMap}}
-            {{^isMap}}
             {{#isUuid}}
             UUID.fromString(jsonElement.getAsString());
             {{/isUuid}}
             {{^isUuid}}
             {{{dataType}}}.validateJsonElement(jsonElement);
             {{/isUuid}}
-            {{/isMap}}
             {{/isArray}}
             {{/isPrimitiveType}}
             {{/isNumber}}
             {{/isModel}}
+            {{/isMap}}
             matches++;
         } catch (Exception e) {
             // deserialization failed, continue
@@ -349,15 +303,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
             final TypeAdapter<JsonElement> elementAdapter = gson.getAdapter(JsonElement.class);
             {{#composedSchemas}}
             {{#anyOf}}
-            {{^isArray}}
-            {{^vendorExtensions.x-duplicated-data-type}}
-            final TypeAdapter<{{{dataType}}}> adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}} = gson.getDelegateAdapter(this, TypeToken.get({{{dataType}}}.class));
-            {{/vendorExtensions.x-duplicated-data-type}}
-            {{/isArray}}
-            {{#isArray}}
-            final Type typeInstance{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}} = new TypeToken<{{{dataType}}}>(){}.getType();
-            final TypeAdapter<{{{dataType}}}> adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}} = (TypeAdapter<{{{dataType}}}>) gson.getDelegateAdapter(this, TypeToken.get(typeInstance{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}));
-            {{/isArray}}
+{{>gson_composed_adapter}}
             {{/anyOf}}
             {{/composedSchemas}}
 
@@ -438,6 +384,10 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
                     // deserialize {{{dataType}}}
                     try {
                         // validate the JSON object to see if any exception is thrown
+                        {{#isMap}}
+                        validate{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}(jsonElement);
+                        {{/isMap}}
+                        {{^isMap}}
                         {{#isModel}}
                         {{#hasChildren}}
                         {{{dataType}}}.validateJsonElement(jsonElement);
@@ -449,14 +399,7 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
                         }
                         {{/isArray}}
                         {{^isArray}}
-                        {{#isMap}}
-                        if (!jsonElement.isJsonObject()) {
-                            throw new IllegalArgumentException(String.format("Expected json element to be a object type in the JSON string but got `%s`", jsonElement.toString()));
-                        }
-                        {{/isMap}}
-                        {{^isMap}}
                         {{{dataType}}}.validateJsonElement(jsonElement);
-                        {{/isMap}}
                         {{/isArray}}
                         {{/hasChildren}}
                         {{/isModel}}
@@ -490,34 +433,11 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
                         {{/items}}
                         {{/isArray}}
                         {{^isArray}}
-                        {{#isMap}}
-                        if (!jsonElement.isJsonObject()) {
-                            throw new IllegalArgumentException(String.format("Expected json element to be a object type in the JSON string but got `%s`", jsonElement.toString()));
-                        }
-                        {{#items}}
-                        {{^isAnyType}}
-                        for (Map.Entry<String, JsonElement> entry : jsonElement.getAsJsonObject().entrySet()) {
-                            {{#isNumber}}
-                            if (!entry.getValue().getAsJsonPrimitive().isNumber()) {
-                                throw new IllegalArgumentException(String.format("Expected map values to be of type Number in the JSON string but got `%s`", entry.getValue().toString()));
-                            }
-                            {{/isNumber}}
-                            {{^isNumber}}
-                            if (!entry.getValue().getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}()) {
-                                throw new IllegalArgumentException(String.format("Expected map values to be of type {{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}} in the JSON string but got `%s`", entry.getValue().toString()));
-                            }
-                            {{/isNumber}}
-                        }
-                        {{/isAnyType}}
-                        {{/items}}
-                        {{/isMap}}
-                        {{^isMap}}
                         {{^isAnyType}}
                         if (!jsonElement.getAsJsonPrimitive().is{{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}}()) {
                             throw new IllegalArgumentException(String.format("Expected json element to be of type {{#isBoolean}}Boolean{{/isBoolean}}{{#isString}}String{{/isString}}{{^isString}}{{^isBoolean}}Number{{/isBoolean}}{{/isString}} in the JSON string but got `%s`", jsonElement.toString()));
                         }
                         {{/isAnyType}}
-                        {{/isMap}}
                         {{/isArray}}
                         {{/isPrimitiveType}}
                         {{^isPrimitiveType}}
@@ -542,38 +462,17 @@ public class {{classname}} extends AbstractOpenApiSchema{{#vendorExtensions.x-im
                         }
                         {{/isArray}}
                         {{^isArray}}
-                        {{#isMap}}
-                        if (!jsonElement.isJsonObject()) {
-                            throw new IllegalArgumentException(String.format("Expected json element to be a object type in the JSON string but got `%s`", jsonElement.toString()));
-                        }
-                        for (Map.Entry<String, JsonElement> entry : jsonElement.getAsJsonObject().entrySet()) {
-                            {{#items.isModel}}
-                            {{{items.dataType}}}.validateJsonElement(entry.getValue());
-                            {{/items.isModel}}
-                            {{^items.isModel}}
-                            {{#items.isUuid}}
-                            UUID.fromString(entry.getValue().getAsString());
-                            {{/items.isUuid}}
-                            {{^items.isUuid}}
-                            if (!entry.getValue().isJsonPrimitive()) {
-                                throw new IllegalArgumentException(String.format("Expected map values to be a primitive type in the JSON string but got `%s`", entry.getValue().toString()));
-                            }
-                            {{/items.isUuid}}
-                            {{/items.isModel}}
-                        }
-                        {{/isMap}}
-                        {{^isMap}}
                         {{#isUuid}}
                         UUID.fromString(jsonElement.getAsString());
                         {{/isUuid}}
                         {{^isUuid}}
                         {{{dataType}}}.validateJsonElement(jsonElement);
                         {{/isUuid}}
-                        {{/isMap}}
                         {{/isArray}}
                         {{/isPrimitiveType}}
                         {{/isNumber}}
                         {{/isModel}}
+                        {{/isMap}}
                         {{classname}} ret = new {{classname}}();
                         ret.setActualInstance(adapter{{#sanitizeDataType}}{{{dataType}}}{{/sanitizeDataType}}.fromJsonTree(jsonElement));
                         {{#isAdditionalPropertiesTrue}}

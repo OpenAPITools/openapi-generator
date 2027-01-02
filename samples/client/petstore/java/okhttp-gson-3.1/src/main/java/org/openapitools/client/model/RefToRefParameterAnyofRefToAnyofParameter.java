@@ -64,9 +64,7 @@ public class RefToRefParameterAnyofRefToAnyofParameter extends AbstractOpenApiSc
             }
             final TypeAdapter<JsonElement> elementAdapter = gson.getAdapter(JsonElement.class);
             final TypeAdapter<String> adapterString = gson.getDelegateAdapter(this, TypeToken.get(String.class));
-
-            final Type typeInstanceListString = new TypeToken<List<String>>(){}.getType();
-            final TypeAdapter<List<String>> adapterListString = (TypeAdapter<List<String>>) gson.getDelegateAdapter(this, TypeToken.get(typeInstanceListString));
+            final TypeAdapter<List<String>> adapterListString = gson.getDelegateAdapter(this, new TypeToken<List<String>>() {});
 
             return (TypeAdapter<T>) new TypeAdapter<RefToRefParameterAnyofRefToAnyofParameter>() {
                 @Override

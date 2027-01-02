@@ -1,0 +1,10 @@
+openapi: 3.0.1
+info: {title: Example, version: 1.0.0}
+paths: {}
+components:
+  schemas:
+    Union:
+      oneOf:
+        - type: string
+        - type: object
+          additionalProperties: true
