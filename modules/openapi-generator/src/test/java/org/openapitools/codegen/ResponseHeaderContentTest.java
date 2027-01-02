@@ -92,7 +92,8 @@ public class ResponseHeaderContentTest {
             }
         }
         assertEquals(jsonHeaders, Set.of("X-Choice", "X-Problem", "X-Shared", "X-Only",
-                "X-Anything", "X-Free", "X-Repeat", "X-Map", "X-Only-Ref", "X-Any", "X-One", "X-Blocked", "X-Blocked-One"));
+                "X-Anything", "X-Free", "X-Repeat", "X-Map", "X-Only-Ref", "X-Any", "X-One",
+                "X-Blocked", "X-Blocked-One"));
     }
 
     @Test

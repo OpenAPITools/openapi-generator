@@ -236,6 +236,8 @@ public class PythonClientCodegenTest {
                 "import json",
                 "self.api_client._set_header(_header_params, 'X-Json-Arg', json.dumps(",
                 "self.api_client.sanitize_for_serialization(x_json_arg)",
+                "self.api_client._set_header(_header_params, 'X-Vendor-Json', json.dumps(",
+                "self.api_client.sanitize_for_serialization(x_vendor_json)",
                 "self.api_client._set_header(_header_params, 'X-Plain-Arg', x_plain_arg)");
 
         TestUtils.assertFileNotContains(

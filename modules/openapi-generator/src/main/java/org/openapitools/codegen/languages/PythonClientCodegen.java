@@ -1139,8 +1139,7 @@ public class PythonClientCodegen extends AbstractPythonCodegen implements Codege
     public void postProcessParameter(CodegenParameter parameter) {
         super.postProcessParameter(parameter);
 
-        if (parameter.isHeaderParam && (isJsonMimeType(parameter.contentType)
-                || (parameter.isAnyType && parameter.headerIsJsonMimeType))) {
+        if (parameter.isHeaderParam && parameter.headerIsJsonMimeType) {
             parameter.vendorExtensions.put("x-python-json-header", true);
         }
 
